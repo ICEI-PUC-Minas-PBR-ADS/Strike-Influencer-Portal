@@ -54,7 +54,7 @@ xychart-beta
 ```
 
 Os três envios do mês ficaram acima da meta de ROI positivo. A diferença entre eles mostra por
-que o professor e a Strike pediram métricas por influenciador: o mesmo tipo de envio gerou
+que o professor pediu métricas por influenciador: o mesmo tipo de envio gerou
 retornos muito diferentes conforme o público de cada um.
 
 **Taxa de conversão dos links (novembro de 2026)**

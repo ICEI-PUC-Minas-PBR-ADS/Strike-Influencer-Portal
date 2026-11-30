@@ -1,56 +1,77 @@
-# TÍTULO DO PROJETO
+# Strike Influencer Portal
 
-`CURSO`
+`Tecnologia em Análise e Desenvolvimento de Sistemas — PUC Minas, Campus Barreiro`
 
-`DISCIPLINA`
+`Trabalho Interdisciplinar: Aplicações para Processos de Negócios`
 
-`SEMESTRE`
+`2026/2`
 
-Descrever resumidamente, em um ou dois parágrafos, o projeto que está sendo desenvolvido.
+Portal web para a Strike, marca que trabalha com influenciadores digitais. Hoje o controle de
+quem recebeu produtos, quanto cada cupom vendeu e o que cada influenciador publicou é feito à mão,
+em planilhas e conversas. O sistema reúne esse processo em um só lugar: a equipe da Strike
+registra os envios de produtos e acompanha o retorno de cada um (vendas do cupom nos dias
+seguintes ao envio), confere os conteúdos publicados, calcula comissões e acompanha análises por
+influenciador; o influenciador tem um painel próprio com as vendas do seu cupom, links curtos
+com rastreamento por produto, cliques e o registro dos conteúdos que publicou (post, story, reel).
+
+Aplicação no ar: https://strike-influencer-portal-eosin.vercel.app
 
 ## Integrantes
 
-* Nome completo do aluno 1
-* Nome completo do aluno 2
-* Nome completo do aluno 3
-* Nome completo do aluno 4
+* Francisco Ronaldo Vasconcelos Araújo
+* João Pedro Pereira Diniz
+* Matheus Machado Oliveira
+* Diogo Silva Lana
+* (a completar)
+* (a completar)
 
 ## Orientador
 
-* Nome completo do professor 1
+* (a completar)
 
 ## Instruções de utilização
 
-Assim que a primeira versão do sistema estiver disponível, deverá complementar com as instruções de utilização. Descreva como instalar eventuais dependências e como executar a aplicação.
+O código está em [`código-fonte/strike-influencer-portal`](código-fonte/strike-influencer-portal).
+Requisitos: Node.js 22 e um banco PostgreSQL.
+
+```bash
+cd código-fonte/strike-influencer-portal
+npm install
+cp .env.example .env      # preencher DATABASE_URL, AUTH_SECRET e ADMIN_PASSWORD
+npx prisma migrate dev    # cria as tabelas
+npm run dev               # http://localhost:3000
+```
+
+O primeiro acesso em `/admin/login` com qualquer e-mail e a senha de `ADMIN_PASSWORD` cria o
+administrador dono. Sem as credenciais da Yampi o sistema funciona em modo demonstração, com o
+botão "Carregar dados de demonstração" no painel administrativo. Detalhes de configuração,
+publicação e testes estão no [README do código](código-fonte/strike-influencer-portal/README.md).
 
 # Documentação
 
 <ol>
-<li><a href="docs/1-Contexto.md"> Documentação de Contexto</a></li>
-<li><a href="docs/2-Especificação.md"> Especificação do Projeto</a></li>
-<li><a href="docs/3-Modelagem-Processos-Negócio.md"> Modelagem dos Processos de Negocio</a></li>
-<li><a href="docs/4-Projeto-Solucao.md"> Projeto da solução</a></li>
-<li><a href="docs/5-Gerenciamento-Projeto.md"> Gerenciamento do Projeto</a></li>
-<li><a href="docs/6-Interface-Sistema.md"> Interface do Sistema</a></li>
-<li><a href="docs/7-Conclusão.md"> Conclusão</a></li>
-<li><a href="docs/8-Referências.md"> Referências</a></li>
+<li><a href="documentação/1-Contexto.md"> Documentação de Contexto</a></li>
+<li><a href="documentação/2-Especificação.md"> Especificação do Projeto</a></li>
+<li><a href="documentação/3-Modelagem-Processos-Negócio.md"> Modelagem dos Processos de Negócio</a></li>
+<li><a href="documentação/4-Projeto-Solucao.md"> Projeto da Solução</a></li>
+<li><a href="documentação/5-Planejamento-Projeto.md"> Planejamento do Projeto</a></li>
+<li><a href="documentação/6-Interface-Sistema.md"> Interface do Sistema</a></li>
+<li><a href="documentação/7-Indicadores.md"> Indicadores</a></li>
+<li><a href="documentação/8-Conclusão.md"> Conclusão</a></li>
+<li><a href="documentação/9-Referências.md"> Referências</a></li>
 </ol>
 
 # Código
 
-<li><a href="src/README.md"> Código Fonte</a></li>
+<li><a href="código-fonte/README.md"> Código-fonte</a></li>
 
 # Apresentação
 
-<li><a href="presentation/README.md"> Apresentação da solução</a></li>
-
+<li><a href="documentação/apresentação/README.md"> Apresentação da solução</a></li>
 
 ## Histórico de versões
 
-* 0.1.1
-    * CHANGE: Atualização das documentações. Código permaneceu inalterado.
-* 0.1.0
-    * Implementação da funcionalidade X pertencente ao processo P.
-* 0.0.1
-    * Trabalhando na modelagem do processo de negócio.
-Teste
+* 1.0.0
+    * Versão entregue: painel administrativo (envios e retorno, conteúdos, influenciadores,
+      administradores com níveis de acesso, análises, vídeos) e painel do influenciador (vendas,
+      links, conteúdos, segurança da conta), em produção na Vercel com banco Neon.

@@ -1,0 +1,20 @@
+import type { ReactNode } from "react";
+import Image from "next/image";
+
+export function TopBar({ label, children }: { label?: string; children?: ReactNode }) {
+  return (
+    <header className="bg-strike-black text-strike-white">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-4">
+        <div className="flex items-baseline gap-2">
+          <Image src="/strike-logo.png" alt="Strike" width={544} height={220} className="h-5 w-auto" priority />
+          {label && (
+            <span className="text-xs font-medium uppercase tracking-wide text-white/60">
+              {label}
+            </span>
+          )}
+        </div>
+        {children && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">{children}</div>}
+      </div>
+    </header>
+  );
+}

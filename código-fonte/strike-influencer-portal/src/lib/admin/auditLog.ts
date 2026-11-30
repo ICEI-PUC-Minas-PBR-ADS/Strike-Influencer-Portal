@@ -1,0 +1,63 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import type { SessaoAdmin } from "@/lib/auth/dal";
+
+/** Ações registradas no histórico do admin. */
+export type AcaoRegistrada =
+  | "influenciador.criado"
+  | "influenciador.aprovado"
+  | "influenciador.recusado"
+  | "influenciador.editado"
+  | "influenciador.ativado"
+  | "influenciador.desativado"
+  | "admin.criado"
+  | "admin.editado"
+  | "admin.ativado"
+  | "admin.desativado"
+  | "admin.senha_redefinida"
+  | "perfil.editado"
+  | "perfil.senha_trocada"
+  | "demo.dados_carregados";
+
+export const ROTULO_DA_ACAO: Record<AcaoRegistrada, string> = {
+  "influenciador.criado": "Criou influenciador",
+  "influenciador.aprovado": "Aprovou cadastro",
+  "influenciador.recusado": "Recusou cadastro",
+  "influenciador.editado": "Editou influenciador",
+  "influenciador.ativado": "Ativou influenciador",
+  "influenciador.desativado": "Desativou influenciador",
+  "admin.criado": "Criou administrador",
+  "admin.editado": "Editou administrador",
+  "admin.ativado": "Ativou administrador",
+  "admin.desativado": "Desativou administrador",
+  "admin.senha_redefinida": "Redefiniu senha de administrador",
+  "perfil.editado": "Editou o próprio perfil",
+  "perfil.senha_trocada": "Trocou a própria senha",
+  "demo.dados_carregados": "Carregou dados de demonstração",
+};
+
+export function rotuloDaAcao(action: string): string {
+  return (ROTULO_DA_ACAO as Record<string, string>)[action] ?? action;
+}
+
+/** Grava quem fez o quê. Nunca derruba a ação principal: falha aqui só vai para o log. */
+export async function registrarAcao(
+  sessao: SessaoAdmin,
+  action: AcaoRegistrada,
+  target?: string | null,
+  details?: string | null,
+): Promise<void> {
+  try {
+    await prisma.adminAuditLog.create({
+      data: {
+        adminId: sessao.adminId,
+        adminName: sessao.name,
+        action,
+        target: target?.slice(0, 200) ?? null,
+        details: details?.slice(0, 500) ?? null,
+      },
+    });
+  } catch (erro) {
+    console.error("Falha ao registrar ação no histórico", erro);
+  }
+}

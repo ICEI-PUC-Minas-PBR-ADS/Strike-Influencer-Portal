@@ -1,3 +1,8 @@
 # Código-fonte do projeto
 
-Aqui, devem ficar os arquivos-fonte do projeto: HTML, CSS, Javascript, imagens, e outros necessários para o funcionamento do sistema.
+O sistema completo está em [`strike-influencer-portal/`](strike-influencer-portal): aplicação
+Next.js (front-end e back-end), esquema e migrações do banco PostgreSQL em
+[`strike-influencer-portal/prisma`](strike-influencer-portal/prisma) e testes em
+[`strike-influencer-portal/tests`](strike-influencer-portal/tests).
+
+Instalação, configuração e execução: [README do sistema](strike-influencer-portal/README.md).

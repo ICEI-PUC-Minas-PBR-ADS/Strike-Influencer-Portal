@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/*
+ * Palette pulled directly from strikeco.com.br's live theme CSS variables
+ * (--background-primary, --text-primary, --button-background-secondary):
+ * off-white page background, near-black ink, and a confident yellow accent.
+ */
+:root {
+  --strike-bg: #f0f0f0;
+  --strike-black: #1a1a1a;
+  --strike-yellow: #f0c417;
+  --strike-white: #ffffff;
+  --strike-border: #dcdcdc;
+  --strike-muted: #666666; /* era #7b7b7b; escurecido p/ contraste >= 4,5:1 sobre #f0f0f0 (FE-02) */
+  --strike-danger: #c2410c;
+}
+
+@theme inline {
+  --color-strike-bg: var(--strike-bg);
+  --color-strike-black: var(--strike-black);
+  --color-strike-yellow: var(--strike-yellow);
+  --color-strike-white: var(--strike-white);
+  --color-strike-border: var(--strike-border);
+  --color-strike-muted: var(--strike-muted);
+  --color-strike-danger: var(--strike-danger);
+  --font-sans: var(--font-helvetica-now);
+}
+
+/* FE-02 — foco sempre visível ao navegar por teclado. :where() mantém a
+ * especificidade em zero, então um componente pode sobrepor se precisar,
+ * mas nada "some" por acidente (ui/Input usa outline-none só para o foco
+ * de mouse; o anel abaixo vale para :focus-visible). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--strike-yellow);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Link "Pular para o conteúdo": invisível até receber foco por Tab. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -100vh;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  background: var(--strike-black);
+  color: var(--strike-yellow);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.skip-link:focus-visible {
+  top: 0.5rem;
+}
+
+/* FE-07 — tabela de Análises: ela continua rolando DENTRO do container no
+ * celular (card por linha não serve para métricas comparáveis); a primeira
+ * coluna fica fixa como referência e ganha uma sombra indicando que o resto
+ * rola por baixo. */
+.analytics-sticky th:first-child,
+.analytics-sticky td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--strike-white);
+  box-shadow: 2px 0 0 var(--strike-border);
+}

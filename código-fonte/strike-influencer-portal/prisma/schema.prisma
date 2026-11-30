@@ -1,0 +1,362 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Influencer {
+  id           String   @id @default(cuid())
+  name         String
+  /// Sempre normalizado (sem espaços nas bordas, em minúsculas): ver
+  /// src/lib/auth/normalizarEmail.ts e a restrição CHECK
+  /// "Influencer_email_normalizado" (migração 20261006120000).
+  email        String   @unique
+  passwordHash String?
+  /// Sobe a cada troca de senha; sessão (cookie) com versão antiga deixa de
+  /// valer. Mesmo modelo do AdminUser. Ver src/lib/auth/versaoDeSessao.ts.
+  sessionVersion Int    @default(1)
+  status       InfluencerStatus @default(ACTIVE)
+
+  phone               String?
+  cpf                 String?
+  shirtSize           String?
+  addressStreet       String?
+  addressNumber       String?
+  addressComplement   String?
+  addressNeighborhood String?
+  addressCity         String?
+  addressState        String?
+  addressZip          String?
+  /// Coupon code the influencer asked for at signup -- a request for staff to
+  /// create in Yampi, not the actual assigned code (that's Coupon.code, set
+  /// on approval and possibly different if the request was taken/invalid).
+  desiredCouponCode   String?
+  /// LGPD: quando a pessoa aceitou a política de privacidade na inscrição
+  /// pública, e a versão do texto aceito (src/lib/shared/privacidade.ts).
+  /// Nulos para cadastros feitos pelo admin ou anteriores a 06/10/2026.
+  privacyConsentAt     DateTime?
+  privacyPolicyVersion String?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  coupon             Coupon?
+  utmLinks           UtmLink[]
+  loginTokens        LoginToken[]
+  commissionPayments CommissionPayment[]
+  shipments          Shipment[]
+  contentPosts       ContentPost[]
+}
+
+enum InfluencerStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+}
+
+/// Token do link de acesso por e-mail. Só o SHA-256 é guardado (tokenHash);
+/// o token em si existe apenas no e-mail. Ver src/lib/auth/tokenDeLogin.ts.
+model LoginToken {
+  id           String     @id @default(cuid())
+  tokenHash    String     @unique
+  influencer   Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId String
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime   @default(now())
+
+  @@index([influencerId])
+}
+
+model Coupon {
+  id             String     @id @default(cuid())
+  yampiPromoId   String     @unique
+  code           String     @unique
+  discountType   String
+  discountValue  Decimal
+  active         Boolean    @default(true)
+  influencer     Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId   String     @unique
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  orders Order[]
+}
+
+model Order {
+  id             String   @id @default(cuid())
+  yampiOrderId   String   @unique
+  coupon         Coupon?  @relation(fields: [couponId], references: [id])
+  couponId       String?
+  status         String
+  valueTotal     Decimal
+  valueDiscount  Decimal  @default(0)
+  valueProducts  Decimal
+  orderedAt      DateTime
+  /// Quando o pedido deixou de contar como venda (pago → cancelado, estornado,
+  /// chargeback). Nulo se nunca contou ou se voltou a contar. Serve para
+  /// sinalizar "estorno após pagamento" na tela de comissões; ver
+  /// src/lib/orders/orderStatus.ts (calcularMarcaDeEstorno).
+  reversedAt     DateTime?
+  rawItems       Json
+  items          OrderItem[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([couponId])
+  @@index([orderedAt])
+  /// Vendas de um cupom num período (painel, comissões, retorno de envio).
+  @@index([couponId, orderedAt])
+}
+
+/// Item de um pedido (FT-01a). Gravado a partir do webhook/backfill da Yampi;
+/// a chave única por pedido + itemKey torna a gravação idempotente.
+model OrderItem {
+  id         String   @id @default(cuid())
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId    String
+  /// Identificador estável do item dentro do pedido: id do item na Yampi,
+  /// ou o SKU, ou a posição — o que existir primeiro.
+  itemKey    String
+  /// SKU ou referência do produto, para ligar ao catálogo (FT-01c).
+  productRef String?
+  /// Título como registrado no pedido (plano B de agrupamento).
+  title      String
+  quantity   Int
+  unitValue  Decimal  @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([orderId, itemKey])
+  @@index([orderId])
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  shopifyGid     String   @unique
+  handle         String   @unique
+  title          String
+  imageUrl       String?
+  onlineStoreUrl String
+  /// Per-item cost synced from Shopify's inventory item unit cost (requires
+  /// the read_inventory scope -- see README). Null until that's set up, or if
+  /// the merchant never entered a cost for the item in Shopify. Used only as
+  /// a prefill default on the shipment form -- always manually overridable.
+  costPerItem    Decimal?
+  syncedAt       DateTime @default(now())
+
+  utmLinks      UtmLink[]
+  shipmentItems ShipmentItem[]
+  contentPosts  ContentPost[]
+}
+
+model UtmLink {
+  id           String     @id @default(cuid())
+  slug         String     @unique
+  influencer   Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId String
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId    String
+  utmSource    String
+  utmMedium    String
+  utmCampaign  String
+  createdAt    DateTime   @default(now())
+
+  clickEvents ClickEvent[]
+
+  @@index([influencerId])
+}
+
+model ClickEvent {
+  id        String   @id @default(cuid())
+  utmLink   UtmLink  @relation(fields: [utmLinkId], references: [id], onDelete: Cascade)
+  utmLinkId String
+  clickedAt DateTime @default(now())
+  referrer  String?
+  userAgent String?
+
+  @@index([utmLinkId])
+  @@index([clickedAt])
+  /// Cliques de um link num período (análises).
+  @@index([utmLinkId, clickedAt])
+}
+
+model TutorialVideo {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  url         String
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([order])
+}
+
+/// Whether an influencer's commission for a given calendar month ("YYYY-MM",
+/// Brazil timezone) has been paid out. Admin-only to set; influencers can
+/// only read their own.
+model CommissionPayment {
+  id           String     @id @default(cuid())
+  influencer   Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId String
+  month        String
+  paid         Boolean    @default(false)
+  paidAt       DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([influencerId, month])
+  @@index([month])
+}
+
+/// Simple internal grouping for shipments (e.g. "Summer Drop", "Holiday Kit")
+/// -- defined ad hoc in the admin panel, not synced from Shopify.
+model Collection {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  createdAt DateTime   @default(now())
+
+  shipments Shipment[]
+}
+
+/// A batch of product sent to an influencer. Total cost (shippingFee + the
+/// sum of its items' quantity * unitCost) is both "shipment value" for the
+/// shipments dashboard and the investment side of that influencer's ROI.
+model Shipment {
+  id           String      @id @default(cuid())
+  influencer   Influencer  @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId String
+  collection   Collection? @relation(fields: [collectionId], references: [id])
+  collectionId String?
+  shippedAt    DateTime
+  shippingFee  Decimal     @default(0)
+  note         String?
+  /// Observação livre da equipe sobre o retorno deste envio (conteúdo produzido, impressões, etc.).
+  returnNote   String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  items        ShipmentItem[]
+  contentPosts ContentPost[]
+
+  @@index([influencerId])
+  @@index([shippedAt])
+  @@index([collectionId])
+}
+
+model ShipmentItem {
+  id         String   @id @default(cuid())
+  shipment   Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  shipmentId String
+  product    Product  @relation(fields: [productId], references: [id])
+  productId  String
+  quantity   Int
+  /// Snapshot of the per-item cost at ship time (from Product.costPerItem or
+  /// manually entered) -- doesn't move if Shopify's cost changes later.
+  unitCost   Decimal
+  createdAt  DateTime @default(now())
+
+  @@index([shipmentId])
+}
+
+enum ContentType {
+  POST
+  STORY
+  REEL
+}
+
+enum ContentNetwork {
+  INSTAGRAM
+  TIKTOK
+  OTHER
+}
+
+enum ContentStatus {
+  PENDING_REVIEW
+  REVIEWED
+}
+
+/// Conteúdo publicado pelo influenciador (post, story ou reel), registrado por ele
+/// no painel e conferido pela equipe. Pode ser vinculado ao envio que o motivou
+/// e ao modelo (produto do catálogo) que mostra (FT-01b); conteúdos antigos
+/// ficam sem modelo.
+model ContentPost {
+  id           String         @id @default(cuid())
+  influencer   Influencer     @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId String
+  shipment     Shipment?      @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+  shipmentId   String?
+  product      Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId    String?
+  type         ContentType
+  network      ContentNetwork
+  publishedAt  DateTime
+  url          String?
+  note         String?
+  status       ContentStatus  @default(PENDING_REVIEW)
+  reviewedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([influencerId])
+  @@index([shipmentId])
+  @@index([status])
+  @@index([productId])
+  /// Vídeos por modelo no período de um influenciador (FT-01c).
+  @@index([influencerId, productId, publishedAt])
+}
+
+/// Contador de tentativas por chave (ex.: "login-admin:<ip>") para limitar
+/// força bruta e inundação de cadastros. Ver src/lib/rateLimit.ts.
+model RateLimitBucket {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+}
+
+/// Usuário da equipe da Strike com acesso ao /admin.
+model AdminUser {
+  id             String    @id @default(cuid())
+  name           String
+  email          String    @unique
+  passwordHash   String
+  role           AdminRole @default(MANAGER)
+  active         Boolean   @default(true)
+  /// Sobe a cada troca de senha; sessão com versão antiga deixa de valer.
+  sessionVersion Int       @default(1)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  auditEntries AdminAuditLog[]
+}
+
+/// Níveis de acesso do admin, do mais restrito ao mais amplo.
+enum AdminRole {
+  VIEWER
+  MANAGER
+  OWNER
+}
+
+/// Registro de quem fez o quê no admin (aprovações, desativações, criação de admins...).
+model AdminAuditLog {
+  id        String     @id @default(cuid())
+  admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  adminId   String?
+  /// Nome do admin na hora da ação, para o registro sobreviver à exclusão do usuário.
+  adminName String
+  action    String
+  target    String?
+  details   String?
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+}

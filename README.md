@@ -27,7 +27,7 @@ Aplicação no ar: https://strike-influencer-portal-eosin.vercel.app
 
 ## Orientador
 
-* (a completar)
+* Gleisson Albergaria Amaral
 
 ## Instruções de utilização
 

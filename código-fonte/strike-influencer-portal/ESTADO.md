@@ -208,8 +208,7 @@ Sem conta no Neon, um Postgres em `localhost` funciona (criar o banco em UTF-8).
 - [x] Convidar os integrantes do grupo como colaboradores (28/09): JoaoPedroPereiraDiniz,
       Rabelooph e MatheusMachadoOliveira convidados com permissão de escrita.
 - [x] Convidar o Thiago (`Thiaguim00`), convidado em 28/09 com permissão de escrita.
-- [x] Convidar o Diogo (`diogo-lana`), convidado em 29/09 com permissão de escrita.
-- Situação em 29/09: João Pedro, Rabelo e Matheus aceitaram; Thiago e Diogo pendentes.
+- Situação em 29/09: João Pedro, Rabelo e Matheus aceitaram; Thiago pendente.
 - [ ] **Análise de segurança e vulnerabilidades do sistema no ar**, feita com revisão de código
       focada em segurança, `npm audit` e uma varredura OWASP das rotas públicas: inscrição, login, webhook da Yampi, links
       curtos). Objetivo: relatório de vulnerabilidades com gravidade, correção com teste vermelho

@@ -23,7 +23,6 @@ Aplicação no ar: https://strike-influencer-portal-eosin.vercel.app
 * Matheus Machado Oliveira
 * Pedro Henrique Rabelo Resende Silva
 * Thiago Henrique Almeida Domingos
-* Diogo Silva Lana
 
 ## Orientador
 

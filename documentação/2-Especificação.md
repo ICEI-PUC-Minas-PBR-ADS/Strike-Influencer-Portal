@@ -1,91 +1,120 @@
 # Especificações do Projeto
 
-<span style="color:red">Pré-requisitos: <a href="01-Documentação de Contexto.md"> Documentação de Contexto</a></span>
+<span style="color:red">Pré-requisitos: <a href="1-Contexto.md"> Documentação de Contexto</a></span>
 
-Definição do problema e ideia de solução a partir da perspectiva do usuário. É composta pela definição do  diagrama de personas, histórias de usuários, requisitos funcionais e não funcionais além das restrições do projeto.
-
-Apresente uma visão geral do que será abordado nesta parte do documento, enumerando as técnicas e/ou ferramentas utilizadas para realizar a especificações do projeto
+A especificação foi construída a partir da entrevista com o responsável pela Strike, da observação
+do painel administrativo e das planilhas usadas hoje, e da modelagem dos processos (AS-IS e TO-BE).
+Com essas informações, o grupo definiu as personas, escreveu as histórias de usuário e derivou os
+requisitos funcionais e não funcionais. A priorização usou a técnica **MoSCoW**, adaptada para três
+níveis: **ALTA** (deve ter: sem ele o processo não fecha), **MÉDIA** (deveria ter: melhora muito o
+processo) e **BAIXA** (poderia ter: desejável, pode ficar para depois).
 
 ## Personas
 
-Pedro Paulo tem 26 anos, é arquiteto recém-formado e autônomo. Pensa em se desenvolver profissionalmente através de um mestrado fora do país, pois adora viajar, é solteiro e sempre quis fazer um intercâmbio. Está buscando uma agência que o ajude a encontrar universidades na Europa que aceitem alunos estrangeiros.
+**Keller, responsável pela Strike.** Dono da marca, cuida das parcerias com influenciadores e
+decide quem recebe produtos. Usa Yampi, Shopify e Bling no dia a dia, mas o controle dos envios e
+do retorno de cada influenciador está em planilhas e conversas de WhatsApp. Quer uma tela simples
+que mostre o que foi enviado, quanto voltou em vendas e o que cada influenciador produziu, para
+decidir em quem continuar investindo.
 
-Enumere e detalhe as personas da sua solução. Para tanto, baseie-se tanto nos documentos disponibilizados na disciplina e/ou nos seguintes links:
+**Juliana, 29 anos, analista financeira da equipe.** Fecha as comissões no começo de cada mês.
+Hoje copia os números do relatório da Yampi para uma planilha, recalcula o ROI e confere com o
+portal; quando os valores não batem, refaz tudo. Precisa de um número único e confiável para
+aprovar o pagamento no prazo.
 
-> **Links Úteis**:
-> - [Rock Content](https://rockcontent.com/blog/personas/)
-> - [Hotmart](https://blog.hotmart.com/pt-br/como-criar-persona-negocio/)
-> - [O que é persona?](https://resultadosdigitais.com.br/blog/persona-o-que-e/)
-> - [Persona x Público-alvo](https://flammo.com.br/blog/persona-e-publico-alvo-qual-a-diferenca/)
-> - [Mapa de Empatia](https://resultadosdigitais.com.br/blog/mapa-da-empatia/)
-> - [Mapa de Stalkeholders](https://www.racecomunicacao.com.br/blog/como-fazer-o-mapeamento-de-stakeholders/)
->
-Lembre-se que você deve ser enumerar e descrever precisamente e personalizada todos os clientes ideais que sua solução almeja.
+**Rafael, 24 anos, operador de expedição.** Separa e envia os produtos aos influenciadores e
+acompanha as publicações. Perde tempo perguntando a cada influenciador se o post já saiu. Quer
+registrar o envio uma vez e ver em um lugar só o que cada um publicou.
+
+**Ana, 22 anos, influenciadora de moda.** Tem cerca de 40 mil seguidores no Instagram e divulga a
+Strike com o cupom ANA10. Faz tudo pelo celular. Não sabe quanto vendeu nem quanto vai receber de
+comissão até alguém da equipe mandar mensagem. Quer acompanhar as próprias vendas e mostrar à
+marca que está entregando o combinado.
 
 ## Histórias de Usuários
 
-Com base na análise das personas forma identificadas as seguintes histórias de usuários:
+**Gestão de influenciadores**
 
-|EU COMO... `PERSONA`| QUERO/PRECISO ... `FUNCIONALIDADE` |PARA ... `MOTIVO/VALOR`                 |
-|--------------------|------------------------------------|----------------------------------------|
-|Usuário do sistema  | Registrar minhas tarefas           | Não esquecer de fazê-las               |
-|Administrador       | Alterar permissões                 | Permitir que possam administrar contas |
+| EU COMO... `PERSONA` | QUERO/PRECISO ... `FUNCIONALIDADE` | PARA ... `MOTIVO/VALOR` |
+| --- | --- | --- |
+| Influenciadora (Ana) | me inscrever no programa por um formulário | ser avaliada pela marca sem depender de conversa no WhatsApp |
+| Responsável (Keller) | aprovar ou recusar inscrições definindo o cupom | controlar quem entra no programa |
+| Responsável (Keller) | ativar e desativar influenciadores | encerrar parcerias sem apagar o histórico |
+| Responsável (Keller) | cadastrar usuários da equipe com níveis de acesso | dar acesso a cada pessoa só ao que ela precisa |
 
-Apresente aqui as histórias de usuário que são relevantes para o projeto de sua solução. As Histórias de Usuário consistem em uma ferramenta poderosa para a compreensão e elicitação dos requisitos funcionais e não funcionais da sua aplicação. Se possível, agrupe as histórias de usuário por contexto, para facilitar consultas recorrentes à essa parte do documento.
+**Envios e retorno**
 
-> **Links Úteis**:
-> - [Histórias de usuários com exemplos e template](https://www.atlassian.com/br/agile/project-management/user-stories)
-> - [Como escrever boas histórias de usuário (User Stories)](https://medium.com/vertice/como-escrever-boas-users-stories-hist%C3%B3rias-de-usu%C3%A1rios-b29c75043fac)
-> - [User Stories: requisitos que humanos entendem](https://www.luiztools.com.br/post/user-stories-descricao-de-requisitos-que-humanos-entendem/)
-> - [Histórias de Usuários: mais exemplos](https://www.reqview.com/doc/user-stories-example.html)
-> - [9 Common User Story Mistakes](https://airfocus.com/blog/user-story-mistakes/)
+| EU COMO... `PERSONA` | QUERO/PRECISO ... `FUNCIONALIDADE` | PARA ... `MOTIVO/VALOR` |
+| --- | --- | --- |
+| Operador (Rafael) | registrar cada envio com itens, custos e frete | parar de anotar envios em planilha |
+| Responsável (Keller) | ver as vendas do cupom nos dias seguintes a um envio e o ROI | saber se o envio se pagou |
+| Responsável (Keller) | anotar uma observação sobre o retorno de cada envio | guardar o que funcionou para o próximo envio |
+| Influenciadora (Ana) | registrar o post, story ou reel que publiquei | comprovar a divulgação sem depender da equipe |
+| Operador (Rafael) | conferir os conteúdos registrados pelos influenciadores | saber quem cumpriu a contrapartida |
 
+**Vendas, comissões e indicadores**
 
+| EU COMO... `PERSONA` | QUERO/PRECISO ... `FUNCIONALIDADE` | PARA ... `MOTIVO/VALOR` |
+| --- | --- | --- |
+| Analista financeira (Juliana) | ver a comissão de cada influenciador calculada automaticamente | não recalcular à mão nem divergir da planilha |
+| Analista financeira (Juliana) | marcar a comissão do mês como paga | registrar o pagamento e saber o que está pendente |
+| Influenciadora (Ana) | ver minhas vendas, pedidos e comissão do mês | acompanhar quanto vou receber |
+| Influenciadora (Ana) | gerar um link curto por produto e ver os cliques | divulgar produtos específicos e medir o interesse |
+| Responsável (Keller) | comparar influenciadores por receita, ROI e conversão | decidir em quem investir mais |
+| Influenciadora (Ana) | assistir a vídeos de orientação da marca | saber como divulgar do jeito que a marca espera |
 
 ## Requisitos
 
-As tabelas que se seguem apresentam os requisitos funcionais e não funcionais que detalham o escopo do projeto. Para determinar a prioridade de requisitos, aplicar uma técnica de priorização de requisitos e detalhar como a técnica foi aplicada.
-
 ### Requisitos Funcionais
 
-|ID    | Descrição do Requisito  | Prioridade |
-|------|-----------------------------------------|----|
-|RF-001| Permitir que o usuário cadastre tarefas | ALTA | 
-|RF-002| Emitir um relatório de tarefas no mês   | MÉDIA |
+| ID | Descrição do Requisito | Prioridade |
+| --- | --- | --- |
+| RF-001 | Permitir que o influenciador se inscreva por formulário público, com consentimento da política de privacidade | ALTA |
+| RF-002 | Permitir que a equipe aprove ou recuse inscrições, definindo cupom, tipo e valor do desconto | ALTA |
+| RF-003 | Permitir que a equipe cadastre, edite, ative e desative influenciadores | ALTA |
+| RF-004 | Registrar envios de produtos com influenciador, data, coleção, itens (quantidade e custo unitário), frete e observação | ALTA |
+| RF-005 | Calcular o retorno de cada envio: vendas do cupom em uma janela de dias após o envio, número de pedidos e ROI | ALTA |
+| RF-006 | Permitir que a equipe registre uma observação sobre o retorno de cada envio | MÉDIA |
+| RF-007 | Permitir que o influenciador registre conteúdos publicados (tipo, rede, data, link, envio e produto relacionados) | ALTA |
+| RF-008 | Permitir que a equipe confira os conteúdos registrados e veja quantos aguardam conferência | ALTA |
+| RF-009 | Receber os pedidos da Yampi por webhook e sincronização diária, associando cada pedido ao cupom do influenciador | ALTA |
+| RF-010 | Calcular a comissão mensal (5% sobre o valor dos produtos dos pedidos válidos) | ALTA |
+| RF-011 | Registrar o pagamento da comissão do mês e sinalizar estornos ocorridos após o pagamento | MÉDIA |
+| RF-012 | Exibir ao influenciador as vendas, pedidos, comissão do mês e histórico de pagamentos | ALTA |
+| RF-013 | Gerar links curtos com parâmetros UTM por produto e contar os cliques, ignorando robôs | MÉDIA |
+| RF-014 | Exibir indicadores do programa: vendas, pedidos, ticket médio, comissão, investimento, ROI, tendência e rankings por influenciador | MÉDIA |
+| RF-015 | Gerenciar administradores com níveis de acesso (Dono, Gestor, Leitura) e registrar o histórico de ações | MÉDIA |
+| RF-016 | Permitir login do influenciador por senha ou por link de acesso enviado ao e-mail, e troca de senha | ALTA |
+| RF-017 | Cadastrar vídeos tutoriais exibidos no painel do influenciador | BAIXA |
+| RF-018 | Funcionar em modo demonstração, com dados fictícios, enquanto as credenciais da Yampi não forem cadastradas | MÉDIA |
+| RF-019 | Gerar etiqueta e rastreio do envio pela API da transportadora e notificar a entrega | BAIXA |
+| RF-020 | Incluir o cachê pago ao influenciador no cálculo do ROI | BAIXA |
+
+Os requisitos RF-019 e RF-020 vieram do modelo TO-BE e ficaram para uma próxima etapa (ver
+[Conclusão](8-Conclusão.md)).
 
 ### Requisitos não Funcionais
 
-|ID     | Descrição do Requisito  |Prioridade |
-|-------|-------------------------|----|
-|RNF-001| O sistema deve ser responsivo para rodar em um dispositivos móvel | MÉDIA | 
-|RNF-002| Deve processar requisições do usuário em no máximo 3s |  BAIXA | 
-
-Com base nas Histórias de Usuário, enumere os requisitos da sua solução. Classifique esses requisitos em dois grupos:
-
-- [Requisitos Funcionais
- (RF)](https://pt.wikipedia.org/wiki/Requisito_funcional):
- correspondem a uma funcionalidade que deve estar presente na
-  plataforma (ex: cadastro de usuário).
-- [Requisitos Não Funcionais
-  (RNF)](https://pt.wikipedia.org/wiki/Requisito_n%C3%A3o_funcional):
-  correspondem a uma característica técnica, seja de usabilidade,
-  desempenho, confiabilidade, segurança ou outro (ex: suporte a
-  dispositivos iOS e Android).
-Lembre-se que cada requisito deve corresponder à uma e somente uma
-característica alvo da sua solução. Além disso, certifique-se de que
-todos os aspectos capturados nas Histórias de Usuário foram cobertos.
+| ID | Descrição do Requisito | Prioridade |
+| --- | --- | --- |
+| RNF-001 | O sistema deve ser responsivo e utilizável no celular (tabelas viram cartões, menu compacto) | ALTA |
+| RNF-002 | As senhas devem ser guardadas apenas como hash, e as sessões em cookie assinado e protegido (HttpOnly, HTTPS) | ALTA |
+| RNF-003 | O sistema deve limitar tentativas de login e de inscrição para impedir força bruta | ALTA |
+| RNF-004 | Os dados pessoais devem seguir a LGPD: consentimento registrado com data e versão, CPF validado | ALTA |
+| RNF-005 | Toda entrada de dados deve ser validada no servidor, com tamanho máximo por campo | ALTA |
+| RNF-006 | Os cálculos de dinheiro devem ser exatos ao centavo, independentemente da ordem das somas | ALTA |
+| RNF-007 | Os períodos (mês, dia) devem seguir o fuso horário do Brasil | MÉDIA |
+| RNF-008 | As páginas devem responder em até 3 segundos com o volume de dados atual da loja | MÉDIA |
+| RNF-009 | O sistema deve estar publicado na internet, com atualização automática a cada versão aprovada | MÉDIA |
+| RNF-010 | As telas devem seguir boas práticas de acessibilidade (contraste, foco visível, textos alternativos) | MÉDIA |
+| RNF-011 | Cada alteração no código deve passar por verificação automática (lint, tipos, testes e build) antes de entrar na versão principal | MÉDIA |
 
 ## Restrições
 
-O projeto está restrito pelos itens apresentados na tabela a seguir.
-
-|ID| Restrição                                             |
-|--|-------------------------------------------------------|
-|01| O projeto deverá ser entregue até o final do semestre |
-|02| Não pode ser desenvolvido um módulo de backend        |
-
-Enumere as restrições à sua solução. Lembre-se de que as restrições geralmente limitam a solução candidata.
-
-> **Links Úteis**:
-> - [O que são Requisitos Funcionais e Requisitos Não Funcionais?](https://codificar.com.br/requisitos-funcionais-nao-funcionais/)
-> - [O que são requisitos funcionais e requisitos não funcionais?](https://analisederequisitos.com.br/requisitos-funcionais-e-requisitos-nao-funcionais-o-que-sao/)
+| ID | Restrição |
+| --- | --- |
+| 01 | O projeto deve ser entregue até o fim do semestre letivo 2026/2 |
+| 02 | O sistema deve aproveitar as plataformas que a loja já usa (Yampi e Shopify), sem substituí-las |
+| 03 | A hospedagem deve usar planos gratuitos (Vercel Hobby e Neon), o que limita as tarefas agendadas a uma execução por dia |
+| 04 | As credenciais reais da Yampi, do Shopify e do serviço de e-mail dependem da loja; até lá o sistema roda em modo demonstração |
+| 05 | Dados comerciais, financeiros e pessoais da loja e dos influenciadores não podem ser divulgados no material acadêmico |

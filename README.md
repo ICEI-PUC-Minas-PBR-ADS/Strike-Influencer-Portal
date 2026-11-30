@@ -21,9 +21,9 @@ Aplicação no ar: https://strike-influencer-portal-eosin.vercel.app
 * Francisco Ronaldo Vasconcelos Araújo
 * João Pedro Pereira Diniz
 * Matheus Machado Oliveira
+* Pedro Henrique Rabelo Resende Silva
+* Thiago Henrique Almeida Domingos
 * Diogo Silva Lana
-* (a completar)
-* (a completar)
 
 ## Orientador
 
@@ -72,6 +72,8 @@ publicação e testes estão no [README do código](código-fonte/strike-influen
 ## Histórico de versões
 
 * 1.0.0
+    * Documentação completa: contexto, especificação, modelagem dos processos (AS-IS e TO-BE),
+      projeto da solução, planejamento, interface, indicadores, conclusão e referências.
     * Versão entregue: painel administrativo (envios e retorno, conteúdos, influenciadores,
       administradores com níveis de acesso, análises, vídeos) e painel do influenciador (vendas,
       links, conteúdos, segurança da conta), em produção na Vercel com banco Neon.

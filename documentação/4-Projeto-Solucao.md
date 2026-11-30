@@ -1,148 +1,347 @@
 ## 4. Projeto da Solução
 
-<span style="color:red">Pré-requisitos: <a href="03-Modelagem do Processo de Negocio.md"> Modelagem do Processo de Negocio</a></span>
+<span style="color:red">Pré-requisitos: <a href="3-Modelagem-Processos-Negócio.md"> Modelagem do Processo de Negócio</a></span>
 
 ## 4.1. Arquitetura da solução
 
+O Strike Influencer Portal é uma aplicação web única, construída com Next.js, que reúne front-end
+e back-end no mesmo projeto. As telas são renderizadas no servidor (React Server Components) e só
+os componentes interativos (menus, botões de copiar, confirmações, avisos) rodam no navegador. As
+ações que gravam dados são formulários enviados a rotas de API do próprio sistema, que validam a
+entrada, conferem a sessão e o nível de acesso do usuário e gravam no banco PostgreSQL por meio do
+Prisma.
 
-......  COLOQUE AQUI O SEU TEXTO E O DIAGRAMA DE ARQUITETURA .......
+```mermaid
+flowchart LR
+    subgraph Usuarios["Usuários"]
+        A["Equipe Strike<br/>(Dono, Gestor, Leitura)"]
+        I["Influenciador"]
+        V["Cliente final<br/>(clica no link)"]
+    end
 
- Inclua um diagrama da solução e descreva os módulos e as tecnologias
- que fazem parte da solução. Discorra sobre o diagrama.
- 
- **Exemplo do diagrama de Arquitetura**:
- 
- ![Exemplo de Arquitetura](./images/arquitetura-exemplo.png)
- 
+    subgraph Vercel["Vercel (hospedagem)"]
+        subgraph App["Aplicação Next.js"]
+            ADM["/admin<br/>painel da equipe"]
+            DASH["/dashboard<br/>painel do influenciador"]
+            PUB["Páginas públicas<br/>login, inscrição, privacidade"]
+            API["Rotas de API<br/>/api/admin, /api/dashboard,<br/>/api/login, /api/webhooks, /api/cron"]
+            LINK["/l/[slug]<br/>redirecionamento dos links"]
+            LIB["Regras de negócio (src/lib)<br/>comissão, ROI, retorno do envio,<br/>pontuação, sessão, limite de tentativas"]
+        end
+        CRON["Agendador (cron)"]
+    end
+
+    DB[("PostgreSQL<br/>Neon")]
+    YAMPI["Yampi<br/>checkout, pedidos, cupons"]
+    SHOP["Shopify<br/>catálogo de produtos"]
+    MAIL["Resend<br/>e-mail de acesso"]
+
+    A --> ADM
+    I --> DASH
+    I --> PUB
+    V --> LINK
+    ADM --> API
+    DASH --> API
+    PUB --> API
+    API --> LIB
+    LINK --> LIB
+    LIB -->|Prisma| DB
+    YAMPI -->|webhook de pedido| API
+    CRON -->|sincronizações diárias| API
+    API -->|consulta pedidos e cupons| YAMPI
+    API -->|consulta produtos| SHOP
+    API -->|link de acesso| MAIL
+    LINK -->|redireciona com UTM| SHOP
+```
+
+**Módulos**
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| Painel administrativo (`/admin`) | Visão geral, influenciadores e aprovação de cadastros, envios de produtos e retorno de cada envio, conferência de conteúdos, comissões, análises, vídeos tutoriais, administradores com níveis de acesso e histórico de ações. |
+| Painel do influenciador (`/dashboard`) | Vendas e comissão do mês pelo cupom, links curtos por produto com contagem de cliques, registro de conteúdos publicados (post, story, reel), vídeos tutoriais e troca de senha. |
+| Páginas públicas | Inscrição do influenciador (com consentimento da política de privacidade), login por senha ou por link enviado ao e-mail, política de privacidade. |
+| Links curtos (`/l/[slug]`) | Registra o clique (ignorando robôs e prévias de links) e redireciona para a página do produto na loja com os parâmetros UTM do influenciador. |
+| Integrações | Webhook e sincronização de pedidos da Yampi, catálogo do Shopify, envio de e-mail pela Resend. Sem as credenciais da Yampi o sistema entra em **modo demonstração**, com dados fictícios carregados pelo painel. |
+| Tarefas agendadas | Sincronização diária de cupons, produtos e pedidos e limpeza dos registros vencidos do limite de tentativas. |
+| Regras de negócio (`src/lib`) | Cálculo de comissão, ROI, retorno do envio, pontuação de desempenho, sessão e níveis de acesso, limite de tentativas contra força bruta, validação de CPF. |
 
 ### 4.2. Protótipos de telas
 
-Visão geral da interação do usuário pelas telas do sistema e protótipo interativo das telas com as funcionalidades que fazem parte do sistema (wireframes).
-Apresente as principais interfaces da plataforma. Discuta como ela foi elaborada de forma a atender os requisitos funcionais, não funcionais e histórias de usuário abordados nas <a href="02-Especificação do Projeto.md"> Especificação do Projeto</a>.
-A partir das atividades de usuário identificadas na seção anterior, elabore o protótipo de tela de cada uma delas.
-![Exemplo de Wireframe](images/wireframe-example.png)
+As telas foram desenhadas a partir dos dois perfis levantados com a Strike: a **equipe**, que
+precisa registrar o que foi enviado a cada influenciador e medir o retorno, e o **influenciador**,
+que precisa acompanhar as próprias vendas e registrar o conteúdo que produziu sem depender da
+equipe. Por isso o sistema tem duas áreas separadas, cada uma com menu próprio, e o mesmo padrão
+visual nas duas (cartões de indicadores no topo, listas com busca e paginação, formulários
+curtos). Todas as telas funcionam no celular, onde as tabelas viram cartões.
 
-São protótipos usados em design de interface para sugerir a estrutura de um site web e seu relacionamentos entre suas páginas. Um wireframe web é uma ilustração semelhante do layout de elementos fundamentais na interface.
- 
-> **Links Úteis**:
-> - [Protótipos vs Wireframes](https://www.nngroup.com/videos/prototypes-vs-wireframes-ux-projects/)
-> - [Ferramentas de Wireframes](https://rockcontent.com/blog/wireframes/)
-> - [MarvelApp](https://marvelapp.com/developers/documentation/tutorials/)
-> - [Figma](https://www.figma.com/)
-> - [Adobe XD](https://www.adobe.com/br/products/xd.html#scroll)
-> - [Axure](https://www.axure.com/edu) (Licença Educacional)
-> - [InvisionApp](https://www.invisionapp.com/) (Licença Educacional)
+O fluxo de navegação entre as telas é o seguinte:
 
+```mermaid
+flowchart TD
+    H["Página inicial"] --> L["Login do influenciador"]
+    H --> INS["Inscrição"]
+    H --> LA["Login da equipe"]
+    INS -->|cadastro pendente| P["Cadastros pendentes"]
+
+    LA --> AV["Visão geral"]
+    AV --> AU["Usuários: influenciadores,<br/>pendentes, administradores, perfil"]
+    AV --> AE["Envios"] --> AED["Detalhe do envio<br/>(retorno e conteúdos)"]
+    AV --> AC["Conteúdos<br/>(conferência)"]
+    AV --> AA["Análises<br/>(vendas, ROI, pontuação)"]
+    AV --> AVI["Vídeos tutoriais"]
+    P -->|aprovar com cupom| AU
+
+    L --> DV["Painel do influenciador"]
+    DV --> DL["Meus links"]
+    DV --> DC["Meus conteúdos"]
+    DV --> DVI["Vídeos"]
+    DV --> DS["Segurança (senha)"]
+```
+
+As telas implementadas estão na seção [6. Interface do Sistema](6-Interface-Sistema.md).
 
 ## Diagrama de Classes
 
-O diagrama de classes ilustra graficamente como será a estrutura do software, e como cada uma das classes da sua estrutura estarão interligadas. Essas classes servem de modelo para materializar os objetos que executarão na memória.
+O sistema não usa classes no sentido da orientação a objetos: as entidades são modelos do Prisma
+e as regras ficam em funções. O diagrama abaixo mostra as entidades do domínio com seus
+principais atributos, as operações de negócio associadas a cada uma e as associações.
 
-As referências abaixo irão auxiliá-lo na geração do artefato “Diagrama de Classes”.
+```mermaid
+classDiagram
+    class Influenciador {
+        nome
+        email
+        status: PENDENTE | ATIVO | INATIVO
+        telefone, cpf, endereço
+        cupomDesejado
+        consentimentoPrivacidade
+        +inscrever()
+        +aprovar(cupom, senhaInicial)
+        +ativarOuDesativar()
+        +trocarSenha()
+    }
+    class Cupom {
+        codigo
+        tipoDesconto
+        valorDesconto
+        ativo
+    }
+    class Pedido {
+        status
+        valorTotal
+        valorProdutos
+        dataPedido
+        estornadoEm
+        +contaComoVenda()
+    }
+    class ItemPedido {
+        titulo
+        quantidade
+        valorUnitario
+    }
+    class Produto {
+        titulo
+        urlLoja
+        custoPorItem
+    }
+    class LinkUTM {
+        slug
+        utmSource, utmMedium, utmCampaign
+        +registrarClique()
+    }
+    class Clique {
+        dataClique
+        origem
+    }
+    class Envio {
+        dataEnvio
+        frete
+        observacao
+        observacaoRetorno
+        +investimento()
+        +retorno(janelaDias)
+    }
+    class ItemEnvio {
+        quantidade
+        custoUnitario
+    }
+    class Colecao {
+        nome
+    }
+    class Conteudo {
+        tipo: POST | STORY | REEL
+        rede: INSTAGRAM | TIKTOK | OUTRA
+        dataPublicacao
+        url
+        status: AGUARDANDO | CONFERIDO
+        +conferir()
+    }
+    class PagamentoComissao {
+        mes
+        pago
+        +comissao() 5% dos produtos
+    }
+    class Administrador {
+        nome
+        email
+        nivel: DONO | GESTOR | LEITURA
+        ativo
+    }
+    class HistoricoAdmin {
+        acao
+        alvo
+        detalhes
+    }
+    class VideoTutorial {
+        titulo
+        url
+        ordem
+    }
 
-> - [Diagramas de Classes - Documentação da IBM](https://www.ibm.com/docs/pt-br/rational-soft-arch/9.6.1?topic=diagrams-class)
-> - [O que é um diagrama de classe UML? | Lucidchart](https://www.lucidchart.com/pages/pt/o-que-e-diagrama-de-classe-uml)
-
-## Modelo ER
-
-O Modelo ER representa através de um diagrama como as entidades (coisas, objetos) se relacionam entre si na aplicação interativa.]
-
-As referências abaixo irão auxiliá-lo na geração do artefato “Modelo ER”.
-
-> - [Como fazer um diagrama entidade relacionamento | Lucidchart](https://www.lucidchart.com/pages/pt/como-fazer-um-diagrama-entidade-relacionamento)
-
+    Influenciador "1" -- "0..1" Cupom
+    Cupom "1" -- "*" Pedido
+    Pedido "1" *-- "*" ItemPedido
+    Influenciador "1" -- "*" LinkUTM
+    Produto "1" -- "*" LinkUTM
+    LinkUTM "1" *-- "*" Clique
+    Influenciador "1" -- "*" Envio
+    Colecao "0..1" -- "*" Envio
+    Envio "1" *-- "*" ItemEnvio
+    Produto "1" -- "*" ItemEnvio
+    Influenciador "1" -- "*" Conteudo
+    Envio "0..1" -- "*" Conteudo
+    Produto "0..1" -- "*" Conteudo
+    Influenciador "1" -- "*" PagamentoComissao
+    Administrador "1" -- "*" HistoricoAdmin
+```
 
 ### 4.3. Modelo de dados
 
-O desenvolvimento da solução proposta requer a existência de bases de dados que permitam efetuar os cadastros de dados e controles associados aos processos identificados, assim como recuperações.
-Utilizando a notação do DER (Diagrama Entidade e Relacionamento), elaborem um modelo, na ferramenta visual indicada na disciplina, que contemple todas as entidades e atributos associados às atividades dos processos identificados. Deve ser gerado um único DER que suporte todos os processos escolhidos, visando, assim, uma base de dados integrada. O modelo deve contemplar, também, o controle de acesso de usuários (partes interessadas dos processos) de acordo com os papéis definidos nos modelos do processo de negócio.
-_Apresente o modelo de dados por meio de um modelo relacional que contemple todos os conceitos e atributos apresentados na modelagem dos processos._
+O modelo de dados é único e atende aos dois processos do sistema: o **acompanhamento das vendas
+do influenciador** (cupom, pedidos, links e cliques, comissões) e o **controle de envios e do
+retorno** (envios, itens, conteúdos publicados). O controle de acesso está no próprio modelo:
+`Influencer` guarda a senha e o status do influenciador, e `AdminUser` guarda a equipe da Strike
+com o nível de acesso (Dono, Gestor ou Leitura), conforme os papéis dos processos.
 
 #### 4.3.1 Modelo ER
 
-O Modelo ER representa através de um diagrama como as entidades (coisas, objetos) se relacionam entre si na aplicação interativa.]
-
-As referências abaixo irão auxiliá-lo na geração do artefato “Modelo ER”.
-
-> - [Como fazer um diagrama entidade relacionamento | Lucidchart](https://www.lucidchart.com/pages/pt/como-fazer-um-diagrama-entidade-relacionamento)
+```mermaid
+erDiagram
+    Influencer ||--o| Coupon : "possui"
+    Coupon ||--o{ Order : "gera"
+    Order ||--|{ OrderItem : "contém"
+    Influencer ||--o{ UtmLink : "divulga"
+    Product ||--o{ UtmLink : "aponta para"
+    UtmLink ||--o{ ClickEvent : "recebe"
+    Influencer ||--o{ Shipment : "recebe"
+    Collection |o--o{ Shipment : "agrupa"
+    Shipment ||--|{ ShipmentItem : "contém"
+    Product ||--o{ ShipmentItem : "é enviado em"
+    Influencer ||--o{ ContentPost : "publica"
+    Shipment |o--o{ ContentPost : "motiva"
+    Product |o--o{ ContentPost : "aparece em"
+    Influencer ||--o{ CommissionPayment : "recebe"
+    Influencer ||--o{ LoginToken : "usa"
+    AdminUser |o--o{ AdminAuditLog : "registra"
+```
 
 #### 4.3.2 Esquema Relacional
 
-O Esquema Relacional corresponde à representação dos dados em tabelas juntamente com as restrições de integridade e chave primária.
- 
-As referências abaixo irão auxiliá-lo na geração do artefato “Esquema Relacional”.
+Chaves primárias em **negrito**, chaves estrangeiras em _itálico_.
 
-> - [Criando um modelo relacional - Documentação da IBM](https://www.ibm.com/docs/pt-br/cognos-analytics/10.2.2?topic=designer-creating-relational-model)
+| Tabela | Colunas | Restrições |
+| --- | --- | --- |
+| Influencer | **id**, name, email, passwordHash, sessionVersion, status, phone, cpf, shirtSize, addressStreet, addressNumber, addressComplement, addressNeighborhood, addressCity, addressState, addressZip, desiredCouponCode, privacyConsentAt, privacyPolicyVersion, createdAt, updatedAt | email único e normalizado (CHECK) |
+| Coupon | **id**, yampiPromoId, code, discountType, discountValue, active, _influencerId_, createdAt, updatedAt | code, yampiPromoId e influencerId únicos (um cupom por influenciador) |
+| Order | **id**, yampiOrderId, _couponId_, status, valueTotal, valueDiscount, valueProducts, orderedAt, reversedAt, rawItems, createdAt, updatedAt | yampiOrderId único; índice (couponId, orderedAt) |
+| OrderItem | **id**, _orderId_, itemKey, productRef, title, quantity, unitValue, createdAt, updatedAt | único (orderId, itemKey) |
+| Product | **id**, shopifyGid, handle, title, imageUrl, onlineStoreUrl, costPerItem, syncedAt | shopifyGid e handle únicos |
+| UtmLink | **id**, slug, _influencerId_, _productId_, utmSource, utmMedium, utmCampaign, createdAt | slug único |
+| ClickEvent | **id**, _utmLinkId_, clickedAt, referrer, userAgent | índice (utmLinkId, clickedAt) |
+| Collection | **id**, name, createdAt | name único |
+| Shipment | **id**, _influencerId_, _collectionId_, shippedAt, shippingFee, note, returnNote, createdAt, updatedAt | |
+| ShipmentItem | **id**, _shipmentId_, _productId_, quantity, unitCost, createdAt | |
+| ContentPost | **id**, _influencerId_, _shipmentId_, _productId_, type, network, publishedAt, url, note, status, reviewedAt, createdAt, updatedAt | type, network e status por enumeração |
+| CommissionPayment | **id**, _influencerId_, month, paid, paidAt, createdAt, updatedAt | único (influencerId, month) |
+| TutorialVideo | **id**, title, description, url, order, createdAt, updatedAt | |
+| LoginToken | **id**, tokenHash, _influencerId_, expiresAt, usedAt, createdAt | tokenHash único (só o hash é guardado) |
+| AdminUser | **id**, name, email, passwordHash, role, active, sessionVersion, createdAt, updatedAt | email único; role por enumeração |
+| AdminAuditLog | **id**, _adminId_, adminName, action, target, details, createdAt | |
+| RateLimitBucket | **key**, count, resetAt | |
 
-![Exemplo de um modelo relacional](images/modeloRelacional.png "Exemplo de Modelo Relacional.")
----
-
+Exclusões em cascata: apagar um influenciador apaga cupom, links, cliques, envios, conteúdos e
+pagamentos dele. Conteúdos perdem o vínculo (ficam nulos) quando o envio ou o produto é apagado,
+e o histórico do admin mantém o nome de quem fez a ação mesmo que o usuário seja excluído.
 
 #### 4.3.3 Modelo Físico
 
-Insira aqui o script de criação das tabelas do banco de dados.
+O script completo de criação das tabelas, índices e chaves estrangeiras está em
+[`código-fonte/db/schema.sql`](../código-fonte/db/schema.sql). Ele é gerado a partir do esquema do
+Prisma ([`schema.prisma`](../código-fonte/strike-influencer-portal/prisma/schema.prisma)); as
+migrações aplicadas em produção, em ordem, estão em
+[`prisma/migrations`](../código-fonte/strike-influencer-portal/prisma/migrations). Trecho:
 
-Veja um exemplo:
-
-<code>
-
- -- Criação da tabela Médico
-CREATE TABLE Medico (
-    MedCodigo INTEGER PRIMARY KEY,
-    MedNome VARCHAR(100)
+```sql
+CREATE TABLE "Influencer" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "passwordHash" TEXT,
+    "status" "InfluencerStatus" NOT NULL DEFAULT 'ACTIVE',
+    ...
+    CONSTRAINT "Influencer_pkey" PRIMARY KEY ("id")
 );
 
-
--- Criação da tabela Paciente
-CREATE TABLE Paciente (
-    PacCodigo INTEGER PRIMARY KEY,
-    PacNome VARCHAR(100)
+CREATE TABLE "Shipment" (
+    "id" TEXT NOT NULL,
+    "influencerId" TEXT NOT NULL,
+    "collectionId" TEXT,
+    "shippedAt" TIMESTAMP(3) NOT NULL,
+    "shippingFee" DECIMAL(65,30) NOT NULL DEFAULT 0,
+    "note" TEXT,
+    "returnNote" TEXT,
+    ...
+    CONSTRAINT "Shipment_pkey" PRIMARY KEY ("id")
 );
 
--- Criação da tabela Consulta
-CREATE TABLE Consulta (
-    ConCodigo INTEGER PRIMARY KEY,
-    MedCodigo INTEGER,
-    PacCodigo INTEGER,
-    Data DATE,
-    FOREIGN KEY (MedCodigo) REFERENCES Medico(MedCodigo),
-    FOREIGN KEY (PacCodigo) REFERENCES Paciente(PacCodigo)
-);
-
--- Criação da tabela Medicamento
-CREATE TABLE Medicamento (
-    MdcCodigo INTEGER PRIMARY KEY,
-    MdcNome VARCHAR(100)
-);
-
--- Criação da tabela Prescricao
-CREATE TABLE Prescricao (
-    ConCodigo INTEGER,
-    MdcCodigo INTEGER,
-    Posologia VARCHAR(200),
-    PRIMARY KEY (ConCodigo, MdcCodigo),
-    FOREIGN KEY (ConCodigo) REFERENCES Consulta(ConCodigo),
-    FOREIGN KEY (MdcCodigo) REFERENCES Medicamento(MdcCodigo)
-);
-
-</code>
-
-Este script deverá ser incluído em um arquivo .sql na pasta src\bd.
-
-
-
+ALTER TABLE "Shipment" ADD CONSTRAINT "Shipment_influencerId_fkey"
+    FOREIGN KEY ("influencerId") REFERENCES "Influencer"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+```
 
 ### 4.4. Tecnologias
 
-_Descreva qual(is) tecnologias você vai usar para resolver o seu problema, ou seja, implementar a sua solução. Liste todas as tecnologias envolvidas, linguagens a serem utilizadas, serviços web, frameworks, bibliotecas, IDEs de desenvolvimento, e ferramentas._
+| **Dimensão** | **Tecnologia** |
+| --- | --- |
+| Linguagem | TypeScript |
+| Front end | Next.js 16 (App Router) + React 19, Tailwind CSS 4 |
+| Back end | Next.js 16 (rotas de API), Node.js 22 |
+| SGBD | PostgreSQL (Neon em produção) |
+| Acesso a dados | Prisma 7 (ORM e migrações) |
+| Validação | Zod 4 |
+| Autenticação | Cookies assinados com `jose`, senhas com scrypt (`node:crypto`), link de acesso por e-mail |
+| Serviços externos | Yampi (checkout, pedidos, cupons), Shopify (catálogo), Resend (e-mail) |
+| Testes | Vitest (unitários) e roteiro E2E com `curl` contra o sistema rodando |
+| Deploy | Vercel, com publicação automática a cada atualização da branch principal |
+| Ferramentas | Visual Studio Code, Git e GitHub (issues, quadro Kanban, pull requests, GitHub Actions) |
 
-Apresente também uma figura explicando como as tecnologias estão relacionadas ou como uma interação do usuário com o sistema vai ser conduzida, por onde ela passa até retornar uma resposta ao usuário.
+Caminho de uma interação, do clique do usuário até a resposta:
 
+```mermaid
+sequenceDiagram
+    actor U as Usuário
+    participant N as Navegador
+    participant S as Next.js (Vercel)
+    participant R as Regras (src/lib)
+    participant B as PostgreSQL
 
-| **Dimensão**   | **Tecnologia**  |
-| ---            | ---             |
-| SGBD           | MySQL           |
-| Front end      | HTML+CSS+JS     |
-| Back end       | Java SpringBoot |
-| Deploy         | Github Pages    |
-
+    U->>N: envia o formulário (ex.: registrar envio)
+    N->>S: POST /api/admin/shipments
+    S->>S: confere a sessão e o nível de acesso
+    S->>R: valida os dados (Zod) e aplica a regra
+    R->>B: grava pelo Prisma
+    B-->>R: confirmação
+    R-->>S: resultado
+    S-->>N: redireciona para a tela com aviso de sucesso
+    N-->>U: tela atualizada
+```

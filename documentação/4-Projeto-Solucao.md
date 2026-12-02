@@ -26,13 +26,14 @@ flowchart LR
             PUB["Páginas públicas<br/>login, inscrição, privacidade"]
             API["Rotas de API<br/>/api/admin, /api/dashboard,<br/>/api/login, /api/webhooks, /api/cron"]
             LINK["/l/[slug]<br/>redirecionamento dos links"]
-            LIB["Regras de negócio (src/lib)<br/>comissão, ROI, retorno do envio,<br/>pontuação, sessão, limite de tentativas"]
+            LIB["Regras de negócio (src/lib)<br/>comissão, ROI, retorno do envio,<br/>pontuação, metas, carga de conteúdo,<br/>sessão, limite de tentativas"]
         end
         CRON["Agendador (cron)"]
     end
 
     DB[("PostgreSQL<br/>Neon")]
     YAMPI["Yampi<br/>checkout, pedidos, cupons"]
+    BESTFY["Bestfy<br/>meio de pagamento"]
     SHOP["Shopify<br/>catálogo de produtos"]
     MAIL["Resend<br/>e-mail de acesso"]
 
@@ -47,6 +48,7 @@ flowchart LR
     LINK --> LIB
     LIB -->|Prisma| DB
     YAMPI -->|webhook de pedido| API
+    BESTFY -->|aviso de venda| API
     CRON -->|sincronizações diárias| API
     API -->|consulta pedidos e cupons| YAMPI
     API -->|consulta produtos| SHOP
@@ -58,13 +60,13 @@ flowchart LR
 
 | Módulo | Responsabilidade |
 | --- | --- |
-| Painel administrativo (`/admin`) | Visão geral, influenciadores e aprovação de cadastros, envios de produtos e retorno de cada envio, conferência de conteúdos, comissões, análises, vídeos tutoriais, administradores com níveis de acesso e histórico de ações. |
-| Painel do influenciador (`/dashboard`) | Vendas e comissão do mês pelo cupom, links curtos por produto com contagem de cliques, registro de conteúdos publicados (post, story, reel), vídeos tutoriais e troca de senha. |
+| Painel administrativo (`/admin`) | Panorama do mês, influenciadores e aprovação de cadastros, metas mensais, envios de produtos e retorno de cada envio, registro e conferência de conteúdos, comissões (com taxa por influenciador), análises, prospecção de novos influenciadores, vídeos tutoriais, administradores com níveis de acesso e histórico de ações. |
+| Painel do influenciador (`/dashboard`) | Vendas e comissão do mês pelo cupom, meta do mês, conquistas (carga de conteúdo, envios recebidos e comissões pagas), links curtos por produto com contagem de cliques, vídeos tutoriais e troca de senha. |
 | Páginas públicas | Inscrição do influenciador (com consentimento da política de privacidade), login por senha ou por link enviado ao e-mail, política de privacidade. |
 | Links curtos (`/l/[slug]`) | Registra o clique (ignorando robôs e prévias de links) e redireciona para a página do produto na loja com os parâmetros UTM do influenciador. |
-| Integrações | Webhook e sincronização de pedidos da Yampi, catálogo do Shopify, envio de e-mail pela Resend. Sem as credenciais da Yampi o sistema entra em **modo demonstração**, com dados fictícios carregados pelo painel. |
+| Integrações | Webhook e sincronização de pedidos da Yampi, avisos de venda da Bestfy (só venda paga vira pedido, sem dados pessoais do cliente), catálogo do Shopify, envio de e-mail pela Resend. Sem as credenciais da Yampi o sistema entra em **modo demonstração**, com dados fictícios carregados pelo painel. |
 | Tarefas agendadas | Sincronização diária de cupons, produtos e pedidos e limpeza dos registros vencidos do limite de tentativas. |
-| Regras de negócio (`src/lib`) | Cálculo de comissão, ROI, retorno do envio, pontuação de desempenho, sessão e níveis de acesso, limite de tentativas contra força bruta, validação de CPF. |
+| Regras de negócio (`src/lib`) | Cálculo de comissão, ROI, retorno do envio, pontuação de desempenho, metas e ritmo, carga de conteúdo e níveis, sessão e níveis de acesso, limite de tentativas contra força bruta, validação de CPF. |
 
 ### 4.2. Protótipos de telas
 
@@ -184,7 +186,36 @@ classDiagram
     class PagamentoComissao {
         mes
         pago
-        +comissao() 5% dos produtos
+        +comissao() taxa do mês sobre os produtos
+    }
+    class TaxaComissao {
+        mes
+        taxaPontosBase
+        +taxaVigente(mes) 5% sem taxa própria
+    }
+    class MetaMensal {
+        mes
+        metaVendas
+        metaConteudos
+        +progresso()
+        +ritmo()
+    }
+    class Prospecto {
+        nome
+        perfil
+        rede
+        seguidores
+        potencial: 0 a 100
+        etapa: IDENTIFICADO | CONTATADO | NEGOCIANDO | FECHADO | DESCARTADO
+        proximoContato
+        +mudarEtapa()
+        +converterEmInfluenciador()
+    }
+    class AvisoBestfy {
+        recebidoEm
+        idTransacao
+        status
+        +virarPedido() só venda paga
     }
     class Administrador {
         nome
@@ -218,7 +249,16 @@ classDiagram
     Produto "0..1" -- "*" Conteudo
     Influenciador "1" -- "*" PagamentoComissao
     Administrador "1" -- "*" HistoricoAdmin
+    Influenciador "1" -- "*" TaxaComissao
+    Influenciador "1" -- "*" MetaMensal
+    Influenciador "0..1" -- "0..1" Prospecto
+    Administrador "0..1" -- "*" Prospecto
+    AvisoBestfy "*" ..> "0..1" Pedido : gera
 ```
+
+O `Conteudo` tem ainda a operação de **carga**: os conteúdos conferidos do mês somam pontos (reel
+3, post 2, story 1), que definem o nível mostrado ao influenciador na tela de conquistas. Essa
+conta não tem tabela própria; sai dos conteúdos, envios e pagamentos já gravados.
 
 ### 4.3. Modelo de dados
 
@@ -338,9 +378,9 @@ ALTER TABLE "Shipment" ADD CONSTRAINT "Shipment_influencerId_fkey"
 | Acesso a dados | Prisma 7 (ORM e migrações) |
 | Validação | Zod 4 |
 | Autenticação | Cookies assinados com `jose`, senhas com scrypt (`node:crypto`), link de acesso por e-mail |
-| Serviços externos | Yampi (checkout, pedidos, cupons), Shopify (catálogo), Resend (e-mail) |
+| Serviços externos | Yampi (checkout, pedidos, cupons), Bestfy (meio de pagamento), Shopify (catálogo), Resend (e-mail) |
 | Testes | Vitest (unitários) e roteiro E2E com `curl` contra o sistema rodando |
-| Deploy | Vercel, com publicação automática a cada atualização da branch principal |
+| Deploy | Vercel, com publicação automática a cada atualização da branch principal; alternativa em contêineres (Docker) |
 | Ferramentas | Visual Studio Code, Git e GitHub (issues, quadro Kanban, pull requests, GitHub Actions) |
 
 Caminho de uma interação, do clique do usuário até a resposta:

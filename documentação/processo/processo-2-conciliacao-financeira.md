@@ -77,7 +77,7 @@ registro do pagamento, indicadores de ROI e conversão.
 
 **Revisar comissões do mês**
 
-![Visão geral do painel administrativo](../imagem/telas/10-admin-visao-geral.png)
+![Influenciadores e comissões do mês](../imagem/telas/10-admin-visao-geral.png)
 
 **Analisar ROI e desempenho**
 

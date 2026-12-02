@@ -106,13 +106,13 @@ Atualizado em: 01/11/2026
 
 ## Sprint 5
 
-Atualizado em: 30/11/2026
+Atualizado em: 01/12/2026
 
 | Responsável | Tarefa/Requisito | Iniciado em | Prazo | Status | Terminado em |
 | :---- | :---- | :----: | :----: | :----: | :----: |
-| Pedro | Repositório da disciplina e documentação final | 29/11/2026 | 01/12/2026 | 📝 | |
-| Francisco | Visita de validação ao estabelecimento | 01/11/2026 | 01/12/2026 | ❌ | |
-| Matheus | Ajustes pedidos na validação | 01/11/2026 | 01/12/2026 | ❌ | |
+| Pedro | Repositório da disciplina e documentação final | 29/11/2026 | 01/12/2026 | ✔️ | 01/12/2026 |
+| Francisco | Validação da solução com o responsável da Strike (on-line) | 01/11/2026 | 01/12/2026 | ✔️ | 01/12/2026 |
+| Matheus | Ajustes pedidos na validação | 01/11/2026 | 01/12/2026 | ✔️ | 01/12/2026 |
 | João | Credenciais da Yampi, Shopify e e-mail em produção | 01/11/2026 | 01/12/2026 | ❌ | |
 
 Legenda:

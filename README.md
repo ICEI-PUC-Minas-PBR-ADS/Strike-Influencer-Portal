@@ -1,6 +1,6 @@
 # Strike Influencer Portal
 
-`Tecnologia em Análise e Desenvolvimento de Sistemas — PUC Minas, Campus Barreiro`
+`Sistemas de Informação — PUC Minas, Campus Barreiro`
 
 `Trabalho Interdisciplinar: Aplicações para Processos de Negócios`
 

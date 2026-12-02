@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
@@ -18,18 +19,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const detailUrl = (suffix: string) => {
     const windowDays = resolveReturnWindowDays(parsed.success ? parsed.data.windowDays : undefined);
-    return new URL(`/admin/shipments/${id}?windowDays=${windowDays}&${suffix}`, request.url);
+    return `/admin/shipments/${id}?windowDays=${windowDays}&${suffix}`;
   };
 
-  if (!parsed.success) return NextResponse.redirect(detailUrl("error=invalid"), 303);
+  if (!parsed.success) return redirecionar(detailUrl("error=invalid"));
 
   const shipment = await prisma.shipment.findUnique({ where: { id }, select: { id: true } });
-  if (!shipment) return NextResponse.redirect(new URL("/admin/shipments", request.url), 303);
+  if (!shipment) return redirecionar("/admin/shipments");
 
   await prisma.shipment.update({
     where: { id },
     data: { returnNote: parsed.data.returnNote === "" ? null : parsed.data.returnNote },
   });
 
-  return NextResponse.redirect(detailUrl("saved=1"), 303);
+  return redirecionar(detailUrl("saved=1"));
 }

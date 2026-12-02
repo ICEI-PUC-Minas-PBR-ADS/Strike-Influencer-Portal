@@ -2,6 +2,22 @@ import { verifyInfluencerSession } from "@/lib/auth/dal";
 import { getTutorialVideos } from "@/lib/videos/queries";
 import { getEmbedUrl } from "@/lib/shared/videoEmbed";
 import { Card } from "@/components/ui";
+import { conteudoDoInfluenciadorAtivo } from "@/lib/content/feature";
+
+/** Cada tela do painel em uma frase, na ordem do menu. */
+function telasDoPortal(registroAberto: boolean) {
+  return [
+    { nome: "Painel", texto: "Suas vendas com o cupom, a comissão do mês e se ela já foi paga." },
+    {
+      nome: "Conquistas",
+      texto:
+        "A carga do mês: cada conteúdo conferido pela equipe vira uma anilha na sua barra. Também mostra as peças que você recebeu e as comissões pagas.",
+    },
+    { nome: "Meus links", texto: "Links dos produtos para a bio e os stories, com a contagem de cliques." },
+    ...(registroAberto ? [{ nome: "Conteúdos", texto: "Registre o que você postou para a equipe conferir." }] : []),
+    { nome: "Senha", texto: "Crie uma senha para entrar direto, sem esperar o link por e-mail." },
+  ];
+}
 
 export default async function InfluencerVideosPage() {
   await verifyInfluencerSession();
@@ -13,12 +29,23 @@ export default async function InfluencerVideosPage() {
       <div className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
         <h1 className="mb-1 text-2xl font-bold">Como usar o portal</h1>
         <p className="mb-6 text-sm text-strike-muted">
-          Vídeos rápidos para te ajudar a aproveitar melhor o portal.
+          O portal em um minuto e, logo abaixo, vídeos rápidos da equipe da Strike.
         </p>
+
+        <Card className="mb-8">
+          <dl className="divide-y divide-strike-border">
+            {telasDoPortal(conteudoDoInfluenciadorAtivo()).map((tela) => (
+              <div key={tela.nome} className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+                <dt className="font-bold">{tela.nome}</dt>
+                <dd className="text-sm text-strike-muted">{tela.texto}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
 
         {videos.length === 0 ? (
           <Card className="text-center text-strike-muted">
-            Em breve teremos vídeos tutoriais por aqui.
+            Os vídeos da equipe aparecem aqui assim que forem publicados.
           </Card>
         ) : (
           <div className="flex flex-col gap-6">

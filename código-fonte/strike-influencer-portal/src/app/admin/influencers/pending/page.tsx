@@ -25,7 +25,7 @@ export default async function PendingInfluencersPage() {
         <AdminNav sessao={sessao} active="/admin/users" counts={navCounts} />
       </TopBar>
 
-      <div id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
+      <div id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <h1 className="mb-4 text-lg font-bold">Usuários</h1>
         <UsersTabs active="/admin/influencers/pending" sessao={sessao} pendentes={navCounts.pendingInfluencers} />
 
@@ -69,7 +69,7 @@ export default async function PendingInfluencersPage() {
               <div className="flex gap-2">
                 <Link
                   href={`/admin/influencers/${app.id}/approve`}
-                  className="inline-flex items-center justify-center rounded-md bg-strike-black px-3 py-1.5 text-xs font-semibold text-strike-white transition-colors hover:bg-black"
+                  className="inline-flex min-h-11 items-center justify-center rounded-md bg-strike-yellow px-5 text-sm font-bold uppercase tracking-wide text-strike-night transition-colors hover:brightness-95"
                 >
                   Aprovar
                 </Link>

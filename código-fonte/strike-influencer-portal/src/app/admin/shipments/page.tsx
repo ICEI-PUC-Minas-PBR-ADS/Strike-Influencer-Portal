@@ -65,7 +65,7 @@ export default async function AdminShipmentsPage({
         <AdminNav sessao={sessao} active="/admin/shipments" counts={navCounts} />
       </TopBar>
 
-      <div id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+      <div id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-lg font-bold">Envios</h1>
           <form method="GET" className="flex flex-wrap items-center gap-2">

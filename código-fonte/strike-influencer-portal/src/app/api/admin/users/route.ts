@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
@@ -15,7 +16,7 @@ const NovoAdminSchema = z.object({
 });
 
 function voltar(request: NextRequest, msg: string) {
-  return NextResponse.redirect(new URL(`/admin/users/admins?msg=${msg}`, request.url), 303);
+  return redirecionar(`/admin/users/admins?msg=${msg}`);
 }
 
 /** Cria um administrador. Só o dono. */

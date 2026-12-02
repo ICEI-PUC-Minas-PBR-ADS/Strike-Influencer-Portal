@@ -31,7 +31,7 @@ export default async function AdminProfilePage({
         <AdminNav active="/admin/users" counts={navCounts} sessao={sessao} />
       </TopBar>
 
-      <div id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
+      <div id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <h1 className="mb-4 text-lg font-bold">Usuários</h1>
         <UsersTabs active="/admin/users/profile" sessao={sessao} pendentes={navCounts.pendingInfluencers} />
 

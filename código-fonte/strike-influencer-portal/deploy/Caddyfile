@@ -1,0 +1,12 @@
+# Proxy com HTTPS automático (Let's Encrypt). DOMINIO vem do .env, ex.:
+# parceiros.strikeco.com.br. O certificado é emitido e renovado sozinho; o domínio
+# precisa apontar para a VPS (registro A) e as portas 80 e 443 precisam estar abertas.
+
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		# O limite de tentativas de login usa o primeiro IP deste cabeçalho:
+		# ele é sempre o do cliente real, nunca o que o cliente mandou.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

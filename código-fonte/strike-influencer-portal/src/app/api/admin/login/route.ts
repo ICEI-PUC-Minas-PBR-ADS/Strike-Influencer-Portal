@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { createAdminSession } from "@/lib/auth/session";
 import { autenticarAdmin, EmailAdminSchema } from "@/lib/auth/adminUsers";
 import {
@@ -19,15 +20,16 @@ export async function POST(request: NextRequest) {
   const chaves = [`login-admin:${ipDoCliente(request)}`, `login-admin-email:${email}`];
   const permitido = await consumirTentativas(chaves, LIMITE_LOGIN_ADMIN);
   if (!permitido) {
-    return NextResponse.redirect(new URL("/admin/login?error=bloqueado", request.url), 303);
+    return redirecionar("/admin/login?error=bloqueado");
   }
 
   const admin = email && password ? await autenticarAdmin(email, password) : null;
   if (!admin) {
-    return NextResponse.redirect(new URL("/admin/login?error=1", request.url), 303);
+    return redirecionar("/admin/login?error=1");
   }
 
   await limparTentativas(chaves);
   await createAdminSession(admin);
-  return NextResponse.redirect(new URL("/admin", request.url), 303);
+  // A equipe entra pelo Panorama (visão rápida do mês e do que precisa de ação).
+  return redirecionar("/admin/panorama");
 }

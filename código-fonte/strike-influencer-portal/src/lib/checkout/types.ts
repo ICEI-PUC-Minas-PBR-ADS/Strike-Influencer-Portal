@@ -20,6 +20,11 @@ export interface CheckoutOrder {
   valueProducts: number;
   /** Id do cupom no checkout usado no pedido, ou null. */
   couponId: string | null;
+  /**
+   * Código do cupom, para checkouts que não mandam o id (Bestfy). Só é usado
+   * quando `couponId` é null; a comparação ignora maiúsculas e acentos.
+   */
+  couponCode?: string | null;
   orderedAt: Date;
   /** Itens como vieram, para auditoria (FT-01a). */
   rawItems: object;

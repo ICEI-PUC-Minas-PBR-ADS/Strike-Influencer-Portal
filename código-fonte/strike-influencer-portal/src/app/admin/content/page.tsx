@@ -8,6 +8,7 @@ import { Button, Select } from "@/components/ui";
 import { getAdminNavCounts } from "@/lib/admin/adminCounts";
 import { CONTENT_NETWORK_LABELS } from "@/lib/content/labels";
 import { verifyAdminSession } from "@/lib/auth/dal";
+import { temNivel } from "@/lib/auth/adminRoles";
 import { formatDateBR } from "@/lib/shared/format";
 import { getAdminContentData } from "@/lib/content/queries";
 
@@ -19,6 +20,7 @@ export default async function AdminContentPage({
   searchParams: Promise<{ status?: string; influencerId?: string; page?: string }>;
 }) {
   const sessao = await verifyAdminSession();
+  const podeEditar = temNivel(sessao.role, "MANAGER");
 
   const { status: statusParam, influencerId, page } = await searchParams;
   const statusFilter: StatusFilter = statusParam === "all" ? "all" : "pending";
@@ -37,22 +39,31 @@ export default async function AdminContentPage({
   return (
     <>
       <TopBar label="Admin">
+        {podeEditar && <Link href="/admin/content/new">+ Registrar conteúdo</Link>}
         <AdminNav sessao={sessao} active="/admin/content" counts={navCounts} />
       </TopBar>
 
-      <div id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+      <div id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-bold">Conteúdos publicados</h1>
             <p className="text-sm text-strike-muted">
-              Registrados pelos próprios influenciadores. Confira cada um e vincule ao envio pelo detalhe do envio.
+              Registrados pela equipe (já entram conferidos) ou pelos influenciadores, quando o registro está aberto
+              para eles. Só conteúdo conferido conta na pontuação e nas metas.
             </p>
           </div>
           <form method="GET" className="flex flex-wrap items-center gap-2">
-            <Select name="status" defaultValue={statusFilter} className="!w-auto">
-              <option value="pending">Aguardando conferência</option>
-              <option value="all">Todos</option>
-            </Select>
+            <fieldset className="segmentado">
+              <legend className="sr-only">Status</legend>
+              <label>
+                <input type="radio" name="status" value="pending" defaultChecked={statusFilter === "pending"} className="sr-only" />
+                <span>Aguardando conferência</span>
+              </label>
+              <label>
+                <input type="radio" name="status" value="all" defaultChecked={statusFilter === "all"} className="sr-only" />
+                <span>Todos</span>
+              </label>
+            </fieldset>
             <Select name="influencerId" defaultValue={influencerId ?? ""} className="!w-auto">
               <option value="">Todos os influenciadores</option>
               {influencers.map((influencer) => (
@@ -125,7 +136,12 @@ export default async function AdminContentPage({
                     <ContentStatusBadge status={post.status} />
                   </td>
                   <td className="px-3 py-3">
-                    <ContentReviewActions postId={post.id} status={post.status} returnTo={returnTo} />
+                    <ContentReviewActions
+                      postId={post.id}
+                      status={post.status}
+                      returnTo={returnTo}
+                      podeEditar={podeEditar}
+                    />
                   </td>
                 </tr>
               ))}

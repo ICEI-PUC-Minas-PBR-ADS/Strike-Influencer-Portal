@@ -8,6 +8,7 @@ import { Button, Card, ErrorText, Input, Label, StatTile, Textarea } from "@/com
 import { getAdminNavCounts } from "@/lib/admin/adminCounts";
 import { CONTENT_NETWORK_LABELS, summarizeContentCounts } from "@/lib/content/labels";
 import { verifyAdminSession } from "@/lib/auth/dal";
+import { temNivel } from "@/lib/auth/adminRoles";
 import { formatBRL, formatDateBR, formatNumberBR, formatPercentBR } from "@/lib/shared/format";
 import { computeShipmentInvestment } from "@/lib/shipments/investment";
 import { getShipmentDetail } from "@/lib/shipments/queries";
@@ -21,6 +22,7 @@ export default async function ShipmentDetailPage({
   searchParams: Promise<{ windowDays?: string; saved?: string; error?: string }>;
 }) {
   const sessao = await verifyAdminSession();
+  const podeEditar = temNivel(sessao.role, "MANAGER");
   const { id } = await params;
   const { windowDays: windowDaysParam, saved, error } = await searchParams;
   const windowDays = resolveReturnWindowDays(windowDaysParam);
@@ -191,7 +193,12 @@ export default async function ShipmentDetailPage({
                     )}
                     {post.note && <span className="text-strike-muted">{post.note}</span>}
                   </div>
-                  <ContentReviewActions postId={post.id} status={post.status} returnTo={detailUrl} />
+                  <ContentReviewActions
+                    postId={post.id}
+                    status={post.status}
+                    returnTo={detailUrl}
+                    podeEditar={podeEditar}
+                  />
                 </div>
               ))}
             </div>

@@ -21,3 +21,8 @@ export const ContentPostFormSchema = z.object({
 });
 
 export type ContentPostForm = z.infer<typeof ContentPostFormSchema>;
+
+/** Registro de conteúdo pela equipe em nome do influenciador (/admin/content/new). */
+export const AdminContentPostFormSchema = ContentPostFormSchema.extend({
+  influencerId: z.string().trim().min(1).max(40),
+});

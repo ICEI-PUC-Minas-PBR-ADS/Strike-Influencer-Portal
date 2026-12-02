@@ -2,9 +2,17 @@ import "server-only";
 import type { InfluencerStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { countsAsRevenue, ehEstornoAposPagamento } from "@/lib/orders/orderStatus";
-import { calculateCommission, comissaoEmCentavos, paraCentavos } from "@/lib/influencers/commission";
+import {
+  calculateCommission,
+  comissaoEmCentavos,
+  mesDe,
+  paraCentavos,
+  taxaNoMes,
+} from "@/lib/influencers/commission";
+import { buscarTaxas, comissoesNoPeriodo } from "@/lib/influencers/commissionRates";
 import { EMPTY_ORDER_TOTALS, sumOrdersByCoupon } from "@/lib/orders/aggregates";
 import { resolvePage } from "@/lib/shared/pagination";
+import { CONTENT_TYPE_POINTS } from "@/lib/analytics/contentPoints";
 import {
   addDays,
   formatDateKeyBrazil,
@@ -58,23 +66,39 @@ export async function getInfluencerDashboardData(
       ])
     : [EMPTY_ORDER_TOTALS, 0];
   const pagina = resolvePage(pageParam, orderTotal);
+  // Taxa de comissão do influenciador mês a mês (padrão de 5% quando não há taxa própria).
+  const linhasDeTaxa = (await buscarTaxas([influencerId])).get(influencerId) ?? [];
   const orders = couponId
-    ? await prisma.order.findMany({
-        where: periodWhere,
-        orderBy: { orderedAt: "desc" },
-        skip: pagina.skip,
-        take: pagina.take,
-      })
+    ? (
+        await prisma.order.findMany({
+          where: periodWhere,
+          orderBy: { orderedAt: "desc" },
+          skip: pagina.skip,
+          take: pagina.take,
+        })
+      ).map((pedido) => ({ ...pedido, taxaPontosBase: taxaNoMes(linhasDeTaxa, mesDe(pedido.orderedAt)) }))
     : [];
 
   const { revenue, productValue, discount: discountGiven, orderCount } = periodTotals;
   const aov = orderCount > 0 ? revenue / orderCount : 0;
-  const commission = calculateCommission(productValue);
+  // O período filtrado pode cruzar meses com taxas diferentes.
+  const commission = couponId
+    ? ((
+        await comissoesNoPeriodo(
+          [{ id: influencerId, couponId }],
+          fromDate,
+          toDate,
+          new Map([[couponId, productValue]]),
+          new Map([[influencerId, linhasDeTaxa]]),
+        )
+      ).get(influencerId) ?? 0)
+    : 0;
 
+  const monthRate = taxaNoMes(linhasDeTaxa, getCurrentMonthKeyBrazil());
   const monthProductValue = couponId
     ? ((await sumOrdersByCoupon([couponId], monthStart, monthEnd)).get(couponId) ?? EMPTY_ORDER_TOTALS).productValue
     : 0;
-  const monthCommission = calculateCommission(monthProductValue);
+  const monthCommission = calculateCommission(monthProductValue, monthRate);
 
   const currentMonthPayment = await prisma.commissionPayment.findUnique({
     where: {
@@ -106,7 +130,7 @@ export async function getInfluencerDashboardData(
     const productValueForMonth = historyOrders
       .filter((o) => countsAsRevenue(o.status) && o.orderedAt >= start && o.orderedAt < end)
       .reduce((sum, o) => sum + Number(o.valueProducts ?? 0), 0);
-    const commissionForMonth = calculateCommission(productValueForMonth);
+    const commissionForMonth = calculateCommission(productValueForMonth, taxaNoMes(linhasDeTaxa, key));
     return { key, label, commissionForMonth, paid: paidByMonth.get(key) ?? false };
   });
 
@@ -126,6 +150,7 @@ export async function getInfluencerDashboardData(
     aov,
     commission,
     monthStart,
+    monthRate,
     monthProductValue,
     monthCommission,
     isCommissionPaid,
@@ -169,7 +194,7 @@ export async function getAdminInfluencerRows(
   const pagina = resolvePage(options.page, matching.length);
   const couponIds = matching.flatMap((influencer) => (influencer.coupon ? [influencer.coupon.id] : []));
 
-  const [influencers, ordersByCoupon, payments, estornados] = await Promise.all([
+  const [influencers, ordersByCoupon, payments, estornados, taxas, conteudosDoMes] = await Promise.all([
     prisma.influencer.findMany({
       where,
       // Desempate por nome: cadastros criados no mesmo instante (semeadura) ficavam em ordem aleatória.
@@ -197,12 +222,35 @@ export async function getAdminInfluencerRows(
           select: { couponId: true, valueProducts: true, reversedAt: true },
         })
       : Promise.resolve([]),
+    // Taxa de comissão de cada um no mês escolhido (padrão de 5% sem taxa própria).
+    buscarTaxas(
+      matching.map((influencer) => influencer.id),
+      selectedMonth,
+    ),
+    // Carga de conteúdo do mês (conteúdos conferidos por tipo), a mesma das Conquistas.
+    prisma.contentPost.groupBy({
+      by: ["influencerId", "type"],
+      where: {
+        status: "REVIEWED",
+        publishedAt: { gte: monthStart, lt: monthEnd },
+        influencerId: { in: matching.map((influencer) => influencer.id) },
+      },
+      _count: { _all: true },
+    }),
   ]);
+  const cargaPorInfluenciador = new Map<string, number>();
+  for (const grupo of conteudosDoMes) {
+    cargaPorInfluenciador.set(
+      grupo.influencerId,
+      (cargaPorInfluenciador.get(grupo.influencerId) ?? 0) + grupo._count._all * (CONTENT_TYPE_POINTS[grupo.type] ?? 0),
+    );
+  }
   const paymentByInfluencer = new Map(payments.map((payment) => [payment.influencerId, payment]));
 
   const commissionOf = (influencer: { id: string; coupon: { id: string } | null }) => {
     const totals = (influencer.coupon && ordersByCoupon.get(influencer.coupon.id)) ?? EMPTY_ORDER_TOTALS;
     const pagamento = paymentByInfluencer.get(influencer.id);
+    const taxa = taxaNoMes(taxas.get(influencer.id) ?? [], selectedMonth);
 
     // Estorno após pagamento: só sinaliza (o histórico não é reescrito). O
     // valor é a comissão que foi paga sobre esses pedidos, em centavos inteiros.
@@ -216,7 +264,7 @@ export async function getAdminInfluencerRows(
         ? {
             pedidos: estornosAposPagamento.length,
             comissaoCentavos: estornosAposPagamento.reduce(
-              (soma, o) => soma + comissaoEmCentavos(paraCentavos(o.valueProducts)),
+              (soma, o) => soma + comissaoEmCentavos(paraCentavos(o.valueProducts), taxa),
               0,
             ),
           }
@@ -224,21 +272,24 @@ export async function getAdminInfluencerRows(
 
     return {
       totals,
-      monthCommission: calculateCommission(totals.productValue),
+      taxa,
+      monthCommission: calculateCommission(totals.productValue, taxa),
       isPaid: pagamento?.paid ?? false,
       estornoAposPagamento,
     };
   };
 
   const rows = influencers.map((influencer) => {
-    const { totals, monthCommission, isPaid, estornoAposPagamento } = commissionOf(influencer);
+    const { totals, taxa, monthCommission, isPaid, estornoAposPagamento } = commissionOf(influencer);
     return {
       influencer,
+      commissionRate: taxa,
       monthRevenue: totals.revenue,
       monthOrderCount: totals.orderCount,
       monthCommission,
       isPaid,
       estornoAposPagamento,
+      monthContentPoints: cargaPorInfluenciador.get(influencer.id) ?? 0,
     };
   });
 

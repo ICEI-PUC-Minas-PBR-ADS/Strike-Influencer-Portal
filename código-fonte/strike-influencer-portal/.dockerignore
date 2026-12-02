@@ -1,0 +1,15 @@
+# Fora da imagem: dependências e builds locais, segredos, git, testes e documentos.
+node_modules
+.next
+.vercel
+.git
+.github
+.env
+.env.*
+!.env.example
+deploy/.env
+*.docx
+coverage
+tests
+docs
+src/generated

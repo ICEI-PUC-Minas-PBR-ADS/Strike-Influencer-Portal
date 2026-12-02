@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDemoMode } from "@/lib/checkout/provider";
 
 /**
  * Modo demonstração: ativo quando não há checkout real ligado — a decisão mora
@@ -10,7 +11,18 @@ import { z } from "zod";
  * link por e-mail. Assim que as credenciais forem cadastradas, tudo volta ao
  * fluxo real sem mexer em código.
  */
-export { isDemoMode } from "@/lib/checkout/provider";
+export { isDemoMode };
+
+/**
+ * "Carregar dados de demonstração" APAGA o banco inteiro. No ambiente de
+ * produção (projeto da Strike na Vercel) ele fica bloqueado com
+ * BLOQUEAR_SEMEADURA_DEMO=true, mesmo enquanto a Yampi ainda não foi
+ * configurada e o sistema está em modo demonstração: assim ninguém apaga, sem
+ * querer, administradores, metas e candidatos já cadastrados de verdade.
+ */
+export function semeaduraDemoPermitida(): boolean {
+  return isDemoMode() && process.env.BLOQUEAR_SEMEADURA_DEMO !== "true";
+}
 
 /** Prefixo do id de cupom criado à mão, para nunca colidir com um id real da Yampi. */
 const DEMO_PROMO_PREFIX = "demo-";

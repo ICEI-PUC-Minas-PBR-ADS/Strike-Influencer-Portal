@@ -5,7 +5,8 @@
 > sessão de trabalho.
 
 **Criado em:** 2026-09-28
-**Repositório:** https://github.com/rronaldovasconcelos-star/strike-influencer-portal
+**Repositório oficial (desde 09/10/2026):** https://github.com/MatheusMachadoOliveira/APP-STRIKE- (privado)
+**Repositório anterior (histórico até 08/10):** https://github.com/rronaldovasconcelos-star/strike-influencer-portal
 **Disciplina:** Trabalho 3 (faculdade)
 
 ---
@@ -186,6 +187,117 @@ Vercel e o funcionamento de cada tela.
   - **Índices compostos** `Order(couponId, orderedAt)` e `ClickEvent(utmLinkId, clickedAt)`
     (migração `20261006120500`).
 
+- **2026-10-08**: blocos A, B e C mergeados no repositório do grupo (PRs #63–#65, CI verde).
+  O deploy de produção na Vercel do Ronaldo ficou bloqueado (merge feito por quem não é membro
+  do projeto, plano Hobby).
+
+- **2026-10-09**: **repositório oficial da Strike passa a ser o APP-STRIKE-** (conta do Matheus,
+  privado). Código importado da `main` de 08/10 (commit `7aaaf44` do repositório anterior); o
+  histórico de commits antigo continua lá. Hospedagem nova, sem nada da conta do Ronaldo: banco
+  Neon `app-strike-testes` (organização do Matheus, us-east-1) e projeto Vercel no time do
+  Matheus, com segredos gerados do zero. Detalhes em `README.md`, seção "Publicação na Vercel".
+- **2026-10-09**: **conteúdo produzido entra na pontuação** (branch `feat/pontuacao-conteudo`):
+  Análises ganham a coluna e o ranking "Mais conteúdo conferido"; pontuação geral passa a ter
+  conteúdo com 20% (receita 30, ROI 25, pedidos 15, conversão 10); tela
+  `/admin/content/[id]/edit` para gestor/dono corrigir e conferir; conferência, edição e
+  exclusão de conteúdo no histórico de ações. Testes unitários e seção J da suíte E2E.
+- **2026-10-09**: **metas e prospecção** (branch `feat/metas-prospeccao`, migração
+  `20261009120000_metas_e_prospeccao`, só tabelas novas):
+  - Metas: meta mensal de vendas (R$) e conteúdos conferidos; padrão + ajuste por
+    influenciador, com vigência por mês; progresso e ritmo no admin (`/admin/goals`) e no
+    painel do influenciador. Decisão dos sócios: só acompanhamento, comissão segue 5%.
+  - Prospecção (`/admin/prospects`): funil de candidatos preenchido pela equipe (sem API do
+    Instagram, que exigiria app aprovado pela Meta), análise por etapa e porte, potencial
+    0–100, próximos contatos vencidos no menu, conversão em influenciador ligada ao cadastro.
+  - Testes unitários (metas, prospecção) e seções K e L da suíte E2E.
+- **2026-10-16**: **registro de conteúdo oculto para o influenciador** (branch
+  `feat/conteudo-oculto-influenciador`), a pedido da Strike. Chave `INFLUENCER_CONTENT_ENABLED`
+  (padrão: oculto). A equipe passa a registrar conteúdo em nome do influenciador
+  (`/admin/content/new`, já conferido), para a pontuação e as metas de conteúdo seguirem
+  funcionando. Na pontuação, conteúdo vira "sem dado" quando ninguém do período tem conteúdo
+  conferido (o peso vai para as outras medidas, como ROI e conversão).
+- **2026-10-16**: **Análises refeitas e operação para produção** (branch `feat/analises-e-operacao`):
+  - Análises: comparação com o mesmo ponto do período anterior; números principais com variação;
+    pontos de atenção; "Melhor geral" com o peso de cada medida; gráfico de retorno dos envios;
+    variação por influenciador na tabela; exportação em CSV (`/api/admin/analytics/export`).
+  - Operação: migrações só em produção (`scripts/vercel-build.sh`, `MIGRAR_EM_PREVIEW` para
+    previews com banco próprio); CI em Node 24 (`checkout@v5`, `setup-node@v5`) e runner fixo
+    `ubuntu-24.04`; passo a passo da conta nova da Vercel em `docs/PRODUCAO-VERCEL.md`
+    (plano Pro, porque o Hobby proíbe uso comercial).
+- **2026-10-16**: proteção para produção: `BLOQUEAR_SEMEADURA_DEMO=true` esconde e recusa
+  "Carregar dados de demonstração" (que apaga o banco) mesmo em modo demonstração. Vale para o
+  projeto da Strike na Vercel enquanto a Yampi não está configurada.
+- **2026-10-17**: **aplicação em contêineres** (branch `feat/conteineres`): `Dockerfile`,
+  `deploy/docker-compose.yml` (Postgres 17, migrações, app, agendador, backup diário, Caddy com
+  HTTPS), `deploy/instalar-vps.sh` e workflow **Contêiner** (testa a pilha com a suíte E2E,
+  publica no ghcr.io e atualiza a VPS quando os segredos `VPS_*` existem). Driver do banco agora
+  pelo endereço (Neon só para `*.neon.tech`). Rota `/api/saude`. Guia: `docs/PRODUCAO-DOCKER.md`.
+- **2026-10-17**: **produção na Vercel** (conta `projetosstrikeco-1726`, plano Hobby por decisão da
+  Strike, ciente de que o Hobby é para uso não comercial): projeto `app-strike`, ligado ao
+  repositório oficial, região São Paulo (`gru1`), banco Neon `app-strike-producao` em São Paulo.
+  Endereço: https://app-strike-orcin.vercel.app. No Hobby a Vercel só publica commits do GitHub
+  ligado à conta (o do Matheus), então os merges na `main` precisam sair por ele.
+- **2026-10-17**: **Panorama da equipe e gráficos novos** (branch `feat/panorama-e-graficos`):
+  - `/admin/panorama`, primeira tela depois do login: vendas do mês até agora contra o mesmo
+    ponto do mês anterior (acumulado dia a dia, com a meta somada), "Precisa de você"
+    (comissões sem pagamento, estornos, envios sem venda, quedas, metas abaixo do ritmo,
+    inscrições, conferências e contatos), números do mês, quem mais vendeu, situação das metas
+    e os últimos 6 meses.
+  - Gráficos num sistema só (`src/components/charts`): série em destaque em preto no fundo
+    claro e em amarelo no fundo preto, contexto em cinza, grade fina, valor escrito no atual e
+    no maior, tooltip por mouse, toque e teclado, tabela "Ver valores" e desenho na largura
+    real (texto do mesmo tamanho no celular).
+  - Painel do influenciador: comissão do mês com o gráfico dos últimos 6 meses, cupom com
+    botão de copiar, números em grade. Registro de conteúdo continua oculto
+    (`INFLUENCER_CONTENT_ENABLED`).
+- **2026-10-28**: **vendas da Bestfy viram pedidos e comissões** (branch `feat/bestfy-pedidos`).
+  O webhook da Bestfy deixou o modo de captura: cada aviso vira pedido em `Order` pela mesma
+  `persistOrder` da Yampi, ligado ao influenciador pelo código do cupom (sem diferenciar
+  maiúsculas e acentos). Formato confirmado em avisos reais (PENDING → PAID → REFUNDED de um Pix)
+  e no modelo da documentação (`coupon.code`, `discounts`). Só PAID conta como venda (regra de
+  inclusão, ao contrário da Yampi); status desconhecido não conta e gera aviso no log. Aviso
+  atrasado de "aguardando" não desfaz pedido já gravado. Data do pedido = primeiro aviso da
+  transação. Sem frete no aviso: total = produtos − descontos; comissão continua 5% de
+  `valueProducts`. LGPD: nome, CPF, telefone, endereço e e-mail do cliente não são mais gravados
+  (migração limpa os avisos antigos). Chave da API da Bestfy passou a ser opcional. Pedidos e
+  pagamentos da Yampi continuam intactos e somam com os da Bestfy no painel.
+- **2026-10-28**: **comissão por influenciador** (branch `feat/comissao-por-influenciador`). Tabela
+  `InfluencerCommissionRate` (influenciador + mês + taxa em pontos-base), com a mesma vigência das
+  metas: vale do mês salvo em diante, sem reescrever meses anteriores. Sem linha, 5%. Gestor ou
+  dono altera no cartão "Comissão" da tela de detalhes (`/api/admin/influencers/[id]/commission-rate`),
+  com registro no histórico de ações. Todas as contas de comissão (painel do influenciador, lista do
+  admin, estorno após pagamento, Análises e Panorama) usam a taxa do mês; período que cruza meses
+  com taxas diferentes soma mês a mês (`comissoesNoPeriodo`).
+- **2026-10-28**: **aprovação com cupom da Bestfy** (branch `fix/aprovacao-cupom-bestfy`). A tela de
+  aprovação dependia da lista de cupons da Yampi e dava erro quando a Yampi recusava a chave (401
+  desde 23/10). Agora o padrão é digitar o código do cupom criado na Bestfy (`Coupon.yampiPromoId`
+  = `bestfy-<CÓDIGO>`, que a sincronização da Yampi não toca); a Yampi fica como alternativa e a
+  falha dela não derruba a tela. Na aprovação, vendas da Bestfy já recebidas com o código são
+  ligadas ao cupom novo (`religarVendasDaBestfy`). A tela de edição mantém selecionado o cupom da
+  Bestfy (antes, salvar o formulário trocaria o cupom pelo primeiro da lista da Yampi). Pendente:
+  trocar a chave da Yampi na Vercel; "+ Novo influenciador" ainda só aceita cupom da Yampi.
+
+- **2026-12-01**: **Conquistas (mérito do influenciador) e admin mais intuitivo** (sem publicar). Sem migração: tudo sai de `ContentPost`, `Shipment` e `CommissionPayment`.
+  - Influenciador: tela nova `/dashboard/conquistas` e faixa âmbar no Painel com a "carga" do mês, uma
+    barra de academia em que cada conteúdo conferido é uma anilha (reel 3, post 2, story 1), com
+    nível (Aquecimento 0, Em série 6, Carga alta 12, Carga máxima 20), frequência em semanas, recorde
+    e o próximo passo ("Faltam 2 pts para Carga alta. Com 1 post você chega lá."). Acumulado de 12
+    meses, linha do tempo com conteúdo, envio e pagamento lado a lado, escada de níveis. As anilhas
+    entram uma a uma ao abrir (desligado com "reduzir movimento") e abrem a publicação ao toque.
+    "Comece por aqui" para quem acabou de entrar, explicação na tela de links (a venda conta pelo
+    cupom) e "o portal em um minuto" em Como usar.
+  - Equipe: perfil do influenciador (`/admin/influencers/[id]/edit`) virou um resumo com a mesma
+    barra, último conteúdo e envio, atalhos (registrar conteúdo, registrar envio, conferir, meta) e
+    os formulários lado a lado; "Registrar conteúdo" e "Novo envio" chegam com o influenciador
+    escolhido (`?influencerId=`), e o registro mostra só os envios dele. Panorama ganhou "Carga de
+    conteúdo" do mês e o aviso de quem está há 14 dias ou mais sem conteúdo conferido. Coluna
+    "Carga" na lista de influenciadores. Dicas no menu do admin.
+  - Regras puras em `src/lib/merito/regras.ts` e `barra.ts` (testes em `tests/unit/merito.test.ts`),
+    consultas em `src/lib/merito/queries.ts`, componentes em `src/components/merito/`. Suíte E2E
+    ganhou as verificações da tela Conquistas.
+  - **Decisão pendente**: os níveis são só reconhecimento. Se a Strike quiser atrelar algo a eles
+    (ex.: prioridade em lançamentos), preencher `beneficio` em `NIVEIS`; só o que for cumprido.
+
 ## Como rodar
 
 ```bash
@@ -209,8 +321,8 @@ Sem conta no Neon, um Postgres em `localhost` funciona (criar o banco em UTF-8).
       Rabelooph e MatheusMachadoOliveira convidados com permissão de escrita.
 - [x] Convidar o Thiago (`Thiaguim00`), convidado em 28/09 com permissão de escrita.
 - Situação em 29/09: João Pedro, Rabelo e Matheus aceitaram; Thiago pendente.
-- [ ] **Análise de segurança e vulnerabilidades do sistema no ar**, feita com revisão de código
-      focada em segurança, `npm audit` e uma varredura OWASP das rotas públicas: inscrição, login, webhook da Yampi, links
+- [ ] **Análise de segurança e vulnerabilidades do sistema no ar**, feita com `npm audit` e
+      uma varredura OWASP das rotas públicas: inscrição, login, webhook da Yampi, links
       curtos). Objetivo: relatório de vulnerabilidades com gravidade, correção com teste vermelho
       antes e verde depois, e registro na seção "Segurança". Repetir a cada mudança grande.
 - [ ] Traduzir para o português os comentários herdados que ainda estão em inglês
@@ -235,7 +347,12 @@ Sem conta no Neon, um Postgres em `localhost` funciona (criar o banco em UTF-8).
   não existe como "esquecer ligado" em produção quando as credenciais chegarem. O cupom criado
   à mão leva id `demo-<CÓDIGO>` para nunca colidir com um id real da Yampi.
 - **Conteúdo** é registrado pelo próprio influenciador e nasce "aguardando
-  conferência"; a equipe confere no admin. Assim o admin não precisa editar nada.
+  conferência"; a equipe confere no admin e, se o influenciador errou algum dado,
+  corrige na tela de edição (só gestor e dono).
+- **Conteúdo na pontuação** (09/10): só conteúdo **conferido** conta, pela data de
+  publicação, com pontos por tipo (reel 3, post 2, story 1). Pesos da pontuação geral:
+  receita 30%, ROI 25%, conteúdo 20%, pedidos 15%, conversão 10%. Conteúdo não conferido
+  não pontua, para o número não depender só do que o influenciador declara.
 - Cálculo de retorno em lote (`src/lib/shipments/returns.ts`): três consultas
   para a listagem inteira, sem consulta por linha.
 - O client Prisma escolhe o driver pelo host: Neon serverless em produção, `pg`
@@ -319,4 +436,4 @@ próprio `.env` local, fora do git.
 | segredo | onde fica |
 |---|---|
 | todas as variáveis do `.env.example` | `.env` local de cada integrante (não versionado) |
-| variáveis de produção (inclusive a senha do admin) | painel da Vercel, projeto `strike-influencer-portal`, Settings > Environment Variables |
+| variáveis de produção (inclusive a senha do admin) | painel da Vercel (conta do Matheus), projeto do APP-STRIKE-, Settings > Environment Variables |

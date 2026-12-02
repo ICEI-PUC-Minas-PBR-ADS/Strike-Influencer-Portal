@@ -4,6 +4,15 @@ function requireEnv(name: string): string {
   return value;
 }
 
+/**
+ * A Shopify só é consultada com loja e token preenchidos. Sem eles (modo
+ * demonstração, ou antes de a integração ser ligada) a sincronização do
+ * catálogo é pulada em vez de falhar todo dia no agendador.
+ */
+export function shopifyConfigurada(): boolean {
+  return Boolean(process.env.SHOPIFY_STORE_DOMAIN && process.env.SHOPIFY_ADMIN_ACCESS_TOKEN);
+}
+
 interface GraphQLResponse<T> {
   data?: T;
   errors?: Array<{ message: string }>;

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (!parsed.success) {
-    return NextResponse.redirect(new URL("/admin/videos?error=invalid", request.url), 303);
+    return redirecionar("/admin/videos?error=invalid");
   }
 
   const last = await prisma.tutorialVideo.findFirst({ orderBy: { order: "desc" } });
@@ -35,5 +36,5 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  return NextResponse.redirect(new URL("/admin/videos?ok=video-adicionado", request.url), 303);
+  return redirecionar("/admin/videos?ok=video-adicionado");
 }

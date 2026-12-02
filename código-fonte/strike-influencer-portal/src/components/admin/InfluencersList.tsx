@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui";
 import { ConfirmButton } from "@/components/shared/ConfirmButton";
 import { formatBRL } from "@/lib/shared/format";
+import { formatarTaxa, TAXA_PADRAO_PONTOS_BASE } from "@/lib/influencers/commission";
 import type { getAdminInfluencerRows } from "@/lib/influencers/queries";
+import { formatarPontos, nivelDaCarga } from "@/lib/merito/regras";
 
 type DadosDaListagem = Awaited<ReturnType<typeof getAdminInfluencerRows>>;
 type Linha = DadosDaListagem["rows"][number];
@@ -26,7 +28,7 @@ export function InfluencersList({
     <>
       {/* Desktop: tabela */}
       <div className="hidden overflow-x-auto rounded-lg border border-strike-border bg-strike-white md:block">
-        <table className="w-full min-w-[760px] border-collapse text-sm">
+        <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-strike-border text-left text-xs uppercase tracking-wide text-strike-muted">
               <th className="px-3 py-3">Influenciador</th>
@@ -34,6 +36,9 @@ export function InfluencersList({
               <th className="px-3 py-3">Pedidos</th>
               <th className="px-3 py-3">Vendas</th>
               <th className="px-3 py-3">Comissão</th>
+              <th className="px-3 py-3" title="Pontos dos conteúdos conferidos no mês: reel 3, post 2, story 1">
+                Carga
+              </th>
               <th className="px-3 py-3">Status</th>
               <th className="px-3 py-3">Pagamento</th>
             </tr>
@@ -47,7 +52,13 @@ export function InfluencersList({
                 <td className="px-3 py-3">{linha.influencer.coupon?.code ?? "—"}</td>
                 <td className="px-3 py-3">{linha.monthOrderCount}</td>
                 <td className="px-3 py-3">{formatBRL(linha.monthRevenue)}</td>
-                <td className="px-3 py-3 font-semibold">{formatBRL(linha.monthCommission)}</td>
+                <td className="px-3 py-3 font-semibold">
+                  {formatBRL(linha.monthCommission)}
+                  <TaxaPropria taxa={linha.commissionRate} />
+                </td>
+                <td className="px-3 py-3">
+                  <Carga pontos={linha.monthContentPoints} />
+                </td>
                 <td className="px-3 py-3">
                   <StatusComAcao linha={linha} />
                 </td>
@@ -58,7 +69,7 @@ export function InfluencersList({
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-strike-muted">
+                <td colSpan={8} className="px-3 py-8 text-center text-strike-muted">
                   {vazio}
                 </td>
               </tr>
@@ -81,7 +92,7 @@ export function InfluencersList({
                   )}
                 </td>
                 <td className="px-3 py-3">{formatBRL(totalMonthCommission)}</td>
-                <td className="px-3 py-3" colSpan={2}></td>
+                <td className="px-3 py-3" colSpan={3}></td>
               </tr>
             </tfoot>
           )}
@@ -111,7 +122,16 @@ export function InfluencersList({
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wide text-strike-muted">Comissão</dt>
-                <dd className="font-semibold">{formatBRL(linha.monthCommission)}</dd>
+                <dd className="font-semibold">
+                  {formatBRL(linha.monthCommission)}
+                  <TaxaPropria taxa={linha.commissionRate} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-strike-muted">Carga</dt>
+                <dd>
+                  <Carga pontos={linha.monthContentPoints} />
+                </dd>
               </div>
             </dl>
             <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-strike-border pt-3">
@@ -145,6 +165,17 @@ export function InfluencersList({
   );
 }
 
+/** Carga de conteúdo do mês: pontos e o nível, como o influenciador vê em Conquistas. */
+function Carga({ pontos }: { pontos: number }) {
+  if (pontos === 0) return <span className="text-strike-muted">—</span>;
+  return (
+    <span className="whitespace-nowrap">
+      <span className="font-semibold">{formatarPontos(pontos)}</span>
+      <span className="ml-1.5 text-xs text-strike-muted">{nivelDaCarga(pontos).atual.nome}</span>
+    </span>
+  );
+}
+
 function NomeComEmail({ linha }: { linha: Linha }) {
   return (
     <>
@@ -166,8 +197,8 @@ function StatusComAcao({ linha }: { linha: Linha }) {
       <span
         className={
           influencer.status === "ACTIVE"
-            ? "rounded-full bg-strike-yellow/30 px-2 py-0.5 text-xs font-semibold text-strike-black"
-            : "rounded-full bg-strike-border px-2 py-0.5 text-xs font-semibold text-strike-muted"
+            ? "chip chip-ok"
+            : "chip chip-neutro"
         }
       >
         {influencer.status === "ACTIVE" ? "Ativo" : "Inativo"}
@@ -202,12 +233,18 @@ function EstornoAposPagamento({ linha }: { linha: Linha }) {
   const plural = estorno.pedidos > 1;
   return (
     <span
-      className="rounded-full border border-strike-danger px-2 py-0.5 text-xs font-semibold text-strike-danger"
+      className="chip chip-alerta"
       title={`${estorno.pedidos} pedido${plural ? "s" : ""} cancelado${plural ? "s" : ""} ou estornado${plural ? "s" : ""} depois do pagamento. Comissão paga sobre eles: ${formatBRL(estorno.comissaoCentavos / 100)}.`}
     >
       Estorno após pagamento: {formatBRL(estorno.comissaoCentavos / 100)}
     </span>
   );
+}
+
+/** Mostra a taxa ao lado da comissão só quando não é a padrão (5%). */
+function TaxaPropria({ taxa }: { taxa: number }) {
+  if (taxa === TAXA_PADRAO_PONTOS_BASE) return null;
+  return <span className="ml-1 text-xs font-normal text-strike-muted">({formatarTaxa(taxa)})</span>;
 }
 
 function PagamentoComAcao({ linha, selectedMonth }: { linha: Linha; selectedMonth: string }) {
@@ -221,8 +258,8 @@ function PagamentoComAcao({ linha, selectedMonth }: { linha: Linha; selectedMont
       <span
         className={
           isPaid
-            ? "rounded-full bg-strike-yellow/30 px-2 py-0.5 text-xs font-semibold text-strike-black"
-            : "rounded-full bg-strike-border px-2 py-0.5 text-xs font-semibold text-strike-muted"
+            ? "chip chip-ok"
+            : "chip chip-pendente"
         }
       >
         {isPaid ? "Pago" : "Pendente"}

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { verifyInfluencerSession } from "@/lib/auth/dal";
@@ -13,7 +14,7 @@ export async function POST(request: NextRequest) {
   const parsed = CreateLinkSchema.safeParse({ productId: formData.get("productId") });
 
   if (!parsed.success) {
-    return NextResponse.redirect(new URL("/dashboard/links?error=1", request.url), 303);
+    return redirecionar("/dashboard/links?error=1");
   }
 
   const influencer = await prisma.influencer.findUniqueOrThrow({
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
 
   const product = await prisma.product.findUnique({ where: { id: parsed.data.productId } });
   if (!product) {
-    return NextResponse.redirect(new URL("/dashboard/links?error=1", request.url), 303);
+    return redirecionar("/dashboard/links?error=1");
   }
 
   const slug = randomBytes(6).toString("base64url");
@@ -40,5 +41,5 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  return NextResponse.redirect(new URL("/dashboard/links?ok=link-criado", request.url), 303);
+  return redirecionar("/dashboard/links?ok=link-criado");
 }

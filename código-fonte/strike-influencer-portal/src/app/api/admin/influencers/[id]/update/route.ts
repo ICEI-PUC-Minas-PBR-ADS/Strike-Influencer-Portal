@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { registrarAcao } from "@/lib/admin/auditLog";
@@ -38,22 +39,22 @@ export async function POST(
   const formData = await request.formData();
   const parsed = UpdateInfluencerSchema.safeParse(Object.fromEntries(formData));
 
-  const editUrl = (suffix: string) => new URL(`/admin/influencers/${id}/edit${suffix}`, request.url);
+  const editUrl = (suffix: string) => `/admin/influencers/${id}/edit${suffix}`;
 
   if (!parsed.success) {
-    return NextResponse.redirect(editUrl("?error=invalid"), 303);
+    return redirecionar(editUrl("?error=invalid"));
   }
 
   const { name, email, yampiPromoId, ...details } = parsed.data;
 
   const influencer = await prisma.influencer.findUnique({ where: { id }, include: { coupon: true } });
   if (!influencer) {
-    return NextResponse.redirect(new URL("/admin?ok=influenciador-salvo", request.url), 303);
+    return redirecionar("/admin?ok=influenciador-salvo");
   }
 
   const existingEmail = await prisma.influencer.findUnique({ where: { email } });
   if (existingEmail && existingEmail.id !== id) {
-    return NextResponse.redirect(editUrl("?error=email_taken"), 303);
+    return redirecionar(editUrl("?error=email_taken"));
   }
 
   // The coupon code isn't free text — it has to be a promocode that exists in
@@ -65,7 +66,7 @@ export async function POST(
   if (couponChanged) {
     const takenBy = await prisma.coupon.findUnique({ where: { yampiPromoId: yampiPromoId! } });
     if (takenBy && takenBy.influencerId !== id) {
-      return NextResponse.redirect(editUrl("?error=coupon_taken"), 303);
+      return redirecionar(editUrl("?error=coupon_taken"));
     }
   }
 
@@ -99,5 +100,5 @@ export async function POST(
   }
   await registrarAcao(acesso.sessao, "influenciador.editado", id, couponChanged ? "cupom trocado" : null);
 
-  return NextResponse.redirect(new URL("/admin?ok=influenciador-salvo", request.url), 303);
+  return redirecionar("/admin?ok=influenciador-salvo");
 }

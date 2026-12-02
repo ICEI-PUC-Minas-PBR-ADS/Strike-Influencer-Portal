@@ -1,29 +1,22 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { escolherDriverDoBanco } from "@/lib/dbDriver";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
 /**
- * Em produção o banco é o Neon (driver serverless). Em desenvolvimento, um Postgres
- * comum em localhost funciona com o adaptador `pg`, sem precisar de conta no Neon.
+ * O driver sai do endereço do banco (lib/dbDriver.ts): Neon na Vercel, `pg` para
+ * Postgres local, em contêiner (Docker) ou de qualquer outro provedor.
  */
-function isLocalDatabase(connectionString: string): boolean {
-  try {
-    const host = new URL(connectionString).hostname;
-    return host === "localhost" || host === "127.0.0.1";
-  } catch {
-    return false;
-  }
-}
-
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL ?? "";
-  const adapter = isLocalDatabase(connectionString)
-    ? new PrismaPg({ connectionString })
-    : new PrismaNeon({ connectionString });
+  const adapter =
+    escolherDriverDoBanco(connectionString, process.env.DATABASE_DRIVER) === "neon"
+      ? new PrismaNeon({ connectionString })
+      : new PrismaPg({ connectionString });
   return new PrismaClient({ adapter });
 }
 

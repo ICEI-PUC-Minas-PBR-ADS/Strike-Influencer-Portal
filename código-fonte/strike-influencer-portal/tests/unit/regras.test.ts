@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { calculateCommission } from "@/lib/influencers/commission";
 import { computeReturnWindow, sumOrdersInWindow } from "@/lib/shipments/returnWindow";
-import { withPerformanceScore } from "@/lib/analytics/score";
+import {
+  SCORE_WEIGHT_CONTENT,
+  SCORE_WEIGHT_CONVERSION,
+  SCORE_WEIGHT_ORDERS,
+  SCORE_WEIGHT_REVENUE,
+  SCORE_WEIGHT_ROI,
+  withPerformanceScore,
+} from "@/lib/analytics/score";
 
 describe("calculateCommission — arredondamento ao centavo (AR-05)", () => {
   it("meio centavo exato sobe, independentemente da origem da soma", () => {
@@ -63,35 +70,66 @@ describe("sumOrdersInWindow (AR-05)", () => {
   });
 });
 
-describe("withPerformanceScore (AR-05)", () => {
-  const linha = (revenue: number, orderCount: number, roi: number | null, conversionRate: number | null) => ({
+describe("withPerformanceScore (AR-05 + conteúdo conferido)", () => {
+  const linha = (
+    revenue: number,
+    orderCount: number,
+    roi: number | null,
+    conversionRate: number | null,
+    contentPoints = 0,
+  ) => ({
     revenue,
     orderCount,
+    contentPoints,
     roi: roi === null ? null : { ratio: roi, percent: (roi - 1) * 100 },
     conversionRate,
   });
 
+  it("os pesos somam 100%", () => {
+    expect(
+      SCORE_WEIGHT_REVENUE + SCORE_WEIGHT_ROI + SCORE_WEIGHT_CONTENT + SCORE_WEIGHT_ORDERS + SCORE_WEIGHT_CONVERSION,
+    ).toBeCloseTo(1);
+  });
   it("um influenciador só não tem com quem comparar: pontuação nula", () => {
-    const [r] = withPerformanceScore([linha(100, 1, 2, 0.1)]);
+    const [r] = withPerformanceScore([linha(100, 1, 2, 0.1, 3)]);
     expect(r.score).toBeNull();
     expect(r.scoreBreakdown).toBeNull();
   });
   it("o melhor em tudo tira 100 e o pior tira 0", () => {
-    const [melhor, pior] = withPerformanceScore([linha(1000, 10, 4, 0.5), linha(100, 1, 1, 0.1)]);
+    const [melhor, pior] = withPerformanceScore([linha(1000, 10, 4, 0.5, 9), linha(100, 1, 1, 0.1, 1)]);
     expect(melhor.score).toBeCloseTo(100);
     expect(pior.score).toBeCloseTo(0);
-    expect(melhor.scoreBreakdown).toEqual({ revenue: 100, orders: 100, roi: 100, conversion: 100 });
+    expect(melhor.scoreBreakdown).toEqual({ revenue: 100, orders: 100, content: 100, roi: 100, conversion: 100 });
   });
-  it("sem ROI nem conversão, o peso vai para receita e pedidos (não pontua zero)", () => {
-    const [a, b] = withPerformanceScore([linha(1000, 1, null, null), linha(100, 10, null, null)]);
-    // a: receita 100, pedidos 0 → (0,35×1 + 0,2×0) / 0,55; b: o inverso.
-    expect(a.score).toBeCloseTo((0.35 / 0.55) * 100);
-    expect(b.score).toBeCloseTo((0.2 / 0.55) * 100);
+  it("sem ROI nem conversão, o peso vai para receita, pedidos e conteúdo (não pontua zero)", () => {
+    const [a, b] = withPerformanceScore([linha(1000, 1, null, null, 0), linha(100, 10, null, null, 2)]);
+    const pesos = SCORE_WEIGHT_REVENUE + SCORE_WEIGHT_ORDERS + SCORE_WEIGHT_CONTENT;
+    // a: receita 100, pedidos 0, conteúdo 0; b: o inverso nas três.
+    expect(a.score).toBeCloseTo((SCORE_WEIGHT_REVENUE / pesos) * 100);
+    expect(b.score).toBeCloseTo(((SCORE_WEIGHT_ORDERS + SCORE_WEIGHT_CONTENT) / pesos) * 100);
     expect(a.scoreBreakdown?.roi).toBeNull();
     expect(a.scoreBreakdown?.conversion).toBeNull();
+    expect(a.scoreBreakdown?.content).toBe(0);
+  });
+  it("ninguém com conteúdo conferido no período: conteúdo fica sem dado e a nota máxima continua 100", () => {
+    const [melhor, pior] = withPerformanceScore([linha(1000, 10, 4, 0.5, 0), linha(100, 1, 1, 0.1, 0)]);
+    expect(melhor.score).toBeCloseTo(100);
+    expect(pior.score).toBeCloseTo(0);
+    expect(melhor.scoreBreakdown?.content).toBeNull();
+  });
+  it("com vendas iguais, quem produziu mais conteúdo conferido fica na frente", () => {
+    const [produziu, naoProduziu] = withPerformanceScore([
+      linha(500, 5, 2, 0.2, 6),
+      linha(500, 5, 2, 0.2, 0),
+    ]);
+    expect(produziu.score!).toBeGreaterThan(naoProduziu.score!);
+    // Empate nas outras medidas (valores iguais e acima de zero) dá nota cheia aos dois;
+    // a diferença é exatamente o peso do conteúdo.
+    expect(produziu.score).toBeCloseTo(100);
+    expect(naoProduziu.score).toBeCloseTo((1 - SCORE_WEIGHT_CONTENT) * 100);
   });
   it("empate total: todos com o mesmo valor pontuam igual", () => {
-    const linhas = withPerformanceScore([linha(100, 1, 2, 0.1), linha(100, 1, 2, 0.1)]);
+    const linhas = withPerformanceScore([linha(100, 1, 2, 0.1, 2), linha(100, 1, 2, 0.1, 2)]);
     expect(linhas[0].score).toBeCloseTo(linhas[1].score!);
   });
 });

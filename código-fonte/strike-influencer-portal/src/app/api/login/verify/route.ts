@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { createInfluencerSession } from "@/lib/auth/session";
 import { consumirTokenDeLogin } from "@/lib/auth/magicLink";
 import { formatoDeTokenValido } from "@/lib/auth/tokenDeLogin";
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
   const destino = formatoDeTokenValido(token)
     ? `/login/entrar?token=${encodeURIComponent(token)}`
     : "/login?error=expired";
-  return NextResponse.redirect(new URL(destino, request.url), 303);
+  return redirecionar(destino);
 }
 
 /** POST do botão "Entrar": consome o token (uso único) e abre a sessão. */
@@ -21,9 +22,9 @@ export async function POST(request: NextRequest) {
   const formData = await request.formData();
   const influencer = await consumirTokenDeLogin(formData.get("token"));
   if (!influencer) {
-    return NextResponse.redirect(new URL("/login?error=expired", request.url), 303);
+    return redirecionar("/login?error=expired");
   }
 
   await createInfluencerSession(influencer);
-  return NextResponse.redirect(new URL("/dashboard", request.url), 303);
+  return redirecionar("/dashboard");
 }

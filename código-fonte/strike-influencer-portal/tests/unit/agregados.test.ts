@@ -42,6 +42,19 @@ describe("buildInfluencerMetrics (TD-02: somas vindas do banco)", () => {
     expect(linha.conversionRate).toBeNull();
   });
 
+  it("junta o conteúdo conferido; sem conteúdo fica zero", () => {
+    const [comConteudo, semConteudo] = buildInfluencerMetrics(
+      [ana, bia],
+      new Map(),
+      new Map(),
+      new Map([["i-ana", { count: 3, points: 6 }]]),
+    );
+    expect(comConteudo.contentCount).toBe(3);
+    expect(comConteudo.contentPoints).toBe(6);
+    expect(semConteudo.contentCount).toBe(0);
+    expect(semConteudo.contentPoints).toBe(0);
+  });
+
   it("preserva a ordem dos influenciadores recebidos", () => {
     const linhas = buildInfluencerMetrics([bia, ana], new Map(), new Map());
     expect(linhas.map((l) => l.influencerId)).toEqual(["i-bia", "i-ana"]);

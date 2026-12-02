@@ -1,8 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
-import { isDemoMode } from "@/lib/demo/demoMode";
+import { isDemoMode, semeaduraDemoPermitida } from "@/lib/demo/demoMode";
 import { EXCLUDED_FROM_REVENUE_STATUSES } from "@/lib/orders/orderStatus";
-import { getMonthRangeBrazil } from "@/lib/dates/dateRanges";
+import {
+  formatDateKeyBrazil,
+  getCurrentMonthKeyBrazil,
+  getMonthRangeBrazil,
+  getRecentMonthOptionsBrazil,
+  parseDateKeyBrazil,
+} from "@/lib/dates/dateRanges";
 
 /**
  * Dados fictícios para demonstrar o portal sem as integrações. Só roda em modo
@@ -127,9 +133,13 @@ export interface ResumoSemeadura {
   cliques: number;
   conteudos: number;
   videos: number;
+  candidatos: number;
 }
 
 async function limparTudo() {
+  await prisma.prospect.deleteMany();
+  await prisma.influencerGoal.deleteMany();
+  await prisma.goalDefault.deleteMany();
   // Ordem respeita as chaves estrangeiras que não têm cascade.
   await prisma.clickEvent.deleteMany();
   await prisma.utmLink.deleteMany();
@@ -150,6 +160,9 @@ async function limparTudo() {
 export async function semearDadosDemo(): Promise<ResumoSemeadura> {
   if (!isDemoMode()) {
     throw new Error("A semeadura só roda em modo demonstração (sem credenciais da Yampi).");
+  }
+  if (!semeaduraDemoPermitida()) {
+    throw new Error("A semeadura está bloqueada neste ambiente (BLOQUEAR_SEMEADURA_DEMO=true).");
   }
 
   const sorteio = criarSorteio(20260928);
@@ -447,6 +460,59 @@ export async function semearDadosDemo(): Promise<ResumoSemeadura> {
     await prisma.tutorialVideo.create({ data: { ...v, order: i + 1 } });
   }
 
+  // Metas: uma padrão de 3 meses atrás e outra, maior, a partir deste mês (mostra
+  // a vigência por mês), e um ajuste só de vendas para a Ana.
+  const mesAtual = getCurrentMonthKeyBrazil();
+  const tresMesesAtras = getRecentMonthOptionsBrazil(4)[3].key;
+  await prisma.goalDefault.createMany({
+    data: [
+      { month: tresMesesAtras, revenueTarget: 1200, contentTarget: 2 },
+      { month: mesAtual, revenueTarget: 1500, contentTarget: 3 },
+    ],
+  });
+  await prisma.influencerGoal.create({
+    data: { influencerId: influenciadores.get("ana")!.id, month: mesAtual, revenueTarget: 3000, contentTarget: null },
+  });
+
+  // Prospecção: candidatos fictícios em todas as etapas (os @ terminam em
+  // "_demo" para nenhum link apontar para um perfil real).
+  const gestor = await prisma.adminUser.findUnique({ where: { email: "gestor@demo.strike" }, select: { id: true } });
+  const dono = await prisma.adminUser.findUnique({ where: { email: "admin@demo.strike" }, select: { id: true } });
+  // Próximo contato fica ao meio-dia de Brasília do dia, como quando a equipe escolhe a data no formulário.
+  const emDias = (dias: number) => parseDateKeyBrazil(formatDateKeyBrazil(new Date(Date.now() + dias * DIA_MS)));
+  const candidatos = [
+    { name: "Luiza Prado", handle: "luiza_streetwear_demo", network: "INSTAGRAM", followers: 48_000, engagementRate: 4.2, niche: "moda urbana", city: "São Paulo", state: "SP", fitScore: 5, stage: "NEGOTIATING", owner: gestor, proximo: 1, desde: 5, note: "Pediu proposta com 2 reels por mês." },
+    { name: "Rafael Torres", handle: "rafa_skate_demo", network: "TIKTOK", followers: 120_000, engagementRate: 6.8, niche: "skate", city: "Santos", state: "SP", fitScore: 4, stage: "CONTACTED", owner: gestor, proximo: -2, desde: 8, note: "Respondeu o direct; aguardando mídia kit." },
+    { name: "Beatriz Nogueira", handle: "bia_fitstyle_demo", network: "INSTAGRAM", followers: 8_500, engagementRate: 7.5, niche: "fitness", city: "Curitiba", state: "PR", fitScore: 3, stage: "IDENTIFIED", owner: dono, proximo: 0, desde: 3, note: null },
+    { name: "Théo Martins", handle: "theo_urbano_demo", network: "INSTAGRAM", followers: 310_000, engagementRate: 1.9, niche: "lifestyle", city: "Rio de Janeiro", state: "RJ", fitScore: 4, stage: "IDENTIFIED", owner: null, proximo: 6, desde: 1, note: null },
+    { name: "Maju Fernandes", handle: "maju_looks_demo", network: "INSTAGRAM", followers: 22_000, engagementRate: 3.1, niche: "moda", city: "Belo Horizonte", state: "MG", fitScore: 2, stage: "DISCARDED", owner: dono, proximo: null, desde: 12, note: "Exclusividade com outra marca até março." },
+    { name: "Caio Ribeiro", handle: "caio_moves_demo", network: "TIKTOK", followers: 65_000, engagementRate: 5.4, niche: "dança", city: "Recife", state: "PE", fitScore: 4, stage: "CLOSED", owner: gestor, proximo: null, desde: 2, note: "Fechado: kit de boas-vindas combinado." },
+    { name: "Carla Mendes", handle: "carla_mendes_demo", network: "INSTAGRAM", followers: 35_000, engagementRate: 3.8, niche: "moda", city: "Belo Horizonte", state: "MG", fitScore: 5, stage: "CLOSED", owner: dono, proximo: null, desde: 100, note: "Veio da prospecção e virou influenciadora.", influencer: "carla" },
+  ] as const;
+  for (const c of candidatos) {
+    await prisma.prospect.create({
+      data: {
+        name: c.name,
+        handle: c.handle,
+        network: c.network,
+        followers: c.followers,
+        engagementRate: c.engagementRate,
+        niche: c.niche,
+        city: c.city,
+        state: c.state,
+        fitScore: c.fitScore,
+        stage: c.stage,
+        ownerId: c.owner?.id ?? null,
+        nextContactAt: c.proximo === null ? null : emDias(c.proximo),
+        note: c.note,
+        source: "influencer" in c ? "indicação" : c.network === "TIKTOK" ? "busca no TikTok" : "busca no Instagram",
+        createdAt: diasAtras(c.desde + 10),
+        stageChangedAt: diasAtras(c.desde),
+        influencerId: "influencer" in c ? influenciadores.get(c.influencer)!.id : null,
+      },
+    });
+  }
+
   return {
     influenciadores: INFLUENCIADORES.length + 1,
     produtos: PRODUTOS.length,
@@ -456,5 +522,6 @@ export async function semearDadosDemo(): Promise<ResumoSemeadura> {
     cliques: totalCliques,
     conteudos: conteudos.length,
     videos: videos.length,
+    candidatos: candidatos.length,
   };
 }

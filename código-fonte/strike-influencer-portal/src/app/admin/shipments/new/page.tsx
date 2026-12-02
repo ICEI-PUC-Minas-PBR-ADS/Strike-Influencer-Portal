@@ -9,17 +9,18 @@ import { Button, Card, ErrorText, Input, Label, Select, Textarea } from "@/compo
 export default async function NewShipmentPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; influencerId?: string }>;
 }) {
   await verifyAdminSession("MANAGER");
-  const { error } = await searchParams;
+  // ?influencerId= vem do atalho no perfil do influenciador: já chega escolhido.
+  const { error, influencerId } = await searchParams;
 
   const { influencers, collections, products } = await getShipmentFormOptions();
 
   return (
     <>
       <TopBar label="Admin">
-        <Link href="/admin/shipments" className="text-white/70 hover:text-white">
+        <Link href="/admin/shipments" className="topbar-secundaria">
           ← Voltar
         </Link>
       </TopBar>
@@ -29,7 +30,7 @@ export default async function NewShipmentPage({
         <Card>
           <form method="POST" action="/api/admin/shipments">
             <Label htmlFor="influencerId">Influenciador</Label>
-            <Select id="influencerId" name="influencerId" required className="mb-4">
+            <Select id="influencerId" name="influencerId" required defaultValue={influencerId ?? ""} className="mb-4">
               <option value="">Selecione…</option>
               {influencers.map((inf) => (
                 <option key={inf.id} value={inf.id}>

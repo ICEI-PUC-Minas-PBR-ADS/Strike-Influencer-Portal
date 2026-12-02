@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { verifyInfluencerSession } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
@@ -20,11 +21,11 @@ export async function POST(request: NextRequest) {
   });
 
   if (!parsed.success) {
-    return NextResponse.redirect(new URL("/dashboard/security?error=short", request.url), 303);
+    return redirecionar("/dashboard/security?error=short");
   }
 
   if (parsed.data.password !== parsed.data.confirmPassword) {
-    return NextResponse.redirect(new URL("/dashboard/security?error=mismatch", request.url), 303);
+    return redirecionar("/dashboard/security?error=mismatch");
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -38,5 +39,5 @@ export async function POST(request: NextRequest) {
   });
   await createInfluencerSession(atualizado);
 
-  return NextResponse.redirect(new URL("/dashboard/security?success=1", request.url), 303);
+  return redirecionar("/dashboard/security?success=1");
 }

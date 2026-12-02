@@ -5,6 +5,7 @@
  */
 export const DASHBOARD_NAV_ITEMS = [
   { href: "/dashboard", label: "Painel" },
+  { href: "/dashboard/conquistas", label: "Conquistas" },
   { href: "/dashboard/links", label: "Meus links" },
   { href: "/dashboard/content", label: "Conteúdos" },
   { href: "/dashboard/videos", label: "Como usar" },

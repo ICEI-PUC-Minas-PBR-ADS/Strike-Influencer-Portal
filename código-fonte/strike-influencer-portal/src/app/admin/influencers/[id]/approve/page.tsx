@@ -20,22 +20,37 @@ export default async function ApproveInfluencerPage({
   const { id } = await params;
   const { error } = await searchParams;
 
-  // No modo demonstração o cupom é digitado à mão; fora dele vem da Yampi.
+  // No modo demonstração o cupom é digitado à mão. Fora dele, o padrão é o
+  // cupom criado na Bestfy (digitado), e a Yampi fica como alternativa. Se a
+  // Yampi não responder, a tela continua funcionando só com a Bestfy.
   const demo = isDemoMode();
   const [influencer, promocodes] = await Promise.all([
     getInfluencerById(id),
-    demo ? Promise.resolve([]) : listUnmappedActiveCoupons(),
+    demo
+      ? Promise.resolve([])
+      : listUnmappedActiveCoupons().catch((erro) => {
+          console.error("Yampi indisponível na aprovação (segue só com o cupom da Bestfy):", erro);
+          return null;
+        }),
   ]);
   if (!influencer || influencer.status !== "PENDING") notFound();
 
-  const matchingPromocode = influencer.desiredCouponCode
-    ? promocodes.find((p) => p.code.toLowerCase() === influencer.desiredCouponCode!.toLowerCase())
-    : undefined;
+  const matchingPromocode =
+    promocodes && influencer.desiredCouponCode
+      ? promocodes.find((p) => p.code.toLowerCase() === influencer.desiredCouponCode!.toLowerCase())
+      : undefined;
+
+  const mensagemDeErro =
+    error === "coupon_taken"
+      ? "Esse cupom já está vinculado a outro influenciador. Confira o código ou escolha outro."
+      : error
+        ? "Algo deu errado. Confira os campos e tente novamente."
+        : null;
 
   return (
     <>
       <TopBar label="Admin">
-        <Link href="/admin/influencers/pending" className="text-white/70 hover:text-white">
+        <Link href="/admin/influencers/pending" className="topbar-secundaria">
           ← Voltar
         </Link>
       </TopBar>
@@ -71,55 +86,71 @@ export default async function ApproveInfluencerPage({
           </dl>
         </Card>
 
-        <Card>
-          <form method="POST" action={`/api/admin/influencers/${influencer.id}/approve`}>
-            {demo ? (
+        {demo ? (
+          <Card>
+            <form method="POST" action={`/api/admin/influencers/${influencer.id}/approve`}>
               <DemoCouponFields defaultCode={influencer.desiredCouponCode ?? undefined} />
-            ) : (
-              <>
-            <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-strike-muted">
-              Cupom Yampi
-            </label>
-            <Select
-              name="yampiPromoId"
-              required
-              defaultValue={matchingPromocode ? String(matchingPromocode.id) : ""}
-              className="mb-1"
-            >
-              <option value="">Selecione um cupom…</option>
-              {promocodes.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.code} ({p.discountType} {p.discountValue})
-                </option>
-              ))}
-            </Select>
-            {promocodes.length === 0 && (
+              {mensagemDeErro && <ErrorText>{mensagemDeErro}</ErrorText>}
+              <Button type="submit" className="mt-3 w-full">
+                Aprovar
+              </Button>
+            </form>
+          </Card>
+        ) : (
+          <>
+            <Card>
+              <h2 className="mb-1 text-base">Cupom da Bestfy</h2>
               <p className="mb-4 text-sm text-strike-muted">
-                Nenhum cupom ativo sem influenciador encontrado na Yampi. Crie um lá primeiro.
+                Crie o cupom na Bestfy primeiro e digite aqui o mesmo código. É por ele que as vendas
+                chegam ao painel do influenciador. Vendas que já tenham chegado com esse código são
+                ligadas a ele na aprovação.
               </p>
-            )}
-            {promocodes.length > 0 && influencer.desiredCouponCode && !matchingPromocode && (
-              <p className="mb-4 text-sm text-strike-muted">
-                Nenhum cupom &ldquo;{influencer.desiredCouponCode}&rdquo; encontrado na Yampi ainda — crie um
-                lá com esse código, ou escolha outro abaixo.
-              </p>
-            )}
-              </>
-            )}
+              <form method="POST" action={`/api/admin/influencers/${influencer.id}/approve`}>
+                <DemoCouponFields
+                  defaultCode={influencer.desiredCouponCode ?? undefined}
+                  comSenha={false}
+                  rotuloDoCodigo="Código do cupom na Bestfy"
+                />
+                {mensagemDeErro && <ErrorText>{mensagemDeErro}</ErrorText>}
+                <Button type="submit" className="mt-3 w-full">
+                  Aprovar e enviar acesso
+                </Button>
+              </form>
+            </Card>
 
-            {error && (
-              <ErrorText>
-                {error === "coupon_taken"
-                  ? "Esse cupom acabou de ser vinculado a outro influenciador. Escolha outro."
-                  : "Algo deu errado. Confira os campos e tente novamente."}
-              </ErrorText>
-            )}
-
-            <Button type="submit" className="mt-3 w-full">
-              {demo ? "Aprovar" : "Aprovar e enviar acesso"}
-            </Button>
-          </form>
-        </Card>
+            <Card className="mt-4">
+              <h2 className="mb-1 text-base">Ou use um cupom da Yampi</h2>
+              {promocodes === null ? (
+                <p className="text-sm text-strike-muted">
+                  Não foi possível consultar a Yampi agora. Use o cupom da Bestfy acima ou tente de novo
+                  mais tarde.
+                </p>
+              ) : promocodes.length === 0 ? (
+                <p className="text-sm text-strike-muted">Nenhum cupom ativo sem influenciador na Yampi.</p>
+              ) : (
+                <form method="POST" action={`/api/admin/influencers/${influencer.id}/approve`}>
+                  <Select
+                    name="yampiPromoId"
+                    required
+                    aria-label="Cupom da Yampi"
+                    defaultValue={matchingPromocode ? String(matchingPromocode.id) : ""}
+                    className="mb-1"
+                  >
+                    <option value="">Selecione um cupom…</option>
+                    {promocodes.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code} ({p.discountType} {p.discountValue})
+                      </option>
+                    ))}
+                  </Select>
+                  <Button type="submit" variant="ghost" className="mt-3 w-full">
+                    Aprovar com cupom da Yampi
+                  </Button>
+                </form>
+              )}
+            </Card>
+          </>
+        )}
       </div>
     </>
   );

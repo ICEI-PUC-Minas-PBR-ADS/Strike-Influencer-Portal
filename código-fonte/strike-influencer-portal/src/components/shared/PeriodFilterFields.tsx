@@ -13,24 +13,27 @@ const RECENT_OPTIONS_COUNT: Record<Period, number> = {
 };
 
 /**
- * The two <select>s (granularity + specific period) for a GET filter form.
- * Changing "period" resets the period-key list server-side on submit --
- * `periodKey` values from a stale granularity are simply invalid and the
- * page falls back to the current period of the new granularity.
+ * Filtro de período de um formulário GET: a granularidade em botões
+ * segmentados (rádios com cara de botão, ver .segmentado em globals.css) e o
+ * período específico num <select>. Trocar a granularidade e filtrar faz o
+ * servidor refazer a lista: um `periodKey` de outra granularidade é inválido
+ * e a página cai no período atual da nova granularidade.
  */
 export function PeriodFilterFields({ period, periodKey }: { period: Period; periodKey: string }) {
   const options = getRecentPeriodOptionsBrazil(period, RECENT_OPTIONS_COUNT[period]);
 
   return (
     <>
-      <Select name="period" defaultValue={period} className="!w-auto">
+      <fieldset className="segmentado">
+        <legend className="sr-only">Agrupar por</legend>
         {PERIODS.map((p) => (
-          <option key={p} value={p}>
-            {periodLabelPt(p)}
-          </option>
+          <label key={p}>
+            <input type="radio" name="period" value={p} defaultChecked={p === period} className="sr-only" />
+            <span>{periodLabelPt(p)}</span>
+          </label>
         ))}
-      </Select>
-      <Select name="periodKey" defaultValue={periodKey} className="!w-auto">
+      </fieldset>
+      <Select name="periodKey" defaultValue={periodKey} className="!w-auto" aria-label="Período">
         {options.map((option) => (
           <option key={option.key} value={option.key}>
             {option.label}

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { registrarAcao } from "@/lib/admin/auditLog";
@@ -8,6 +9,7 @@ import { couponRecord } from "@/lib/checkout/coupons";
 import { backfillOrders } from "@/lib/checkout/backfillOrders";
 import { emailSchema } from "@/lib/auth/emailSchema";
 import { hashPassword } from "@/lib/auth/password";
+import { vincularCandidato } from "@/lib/prospects/service";
 import {
   DemoCouponSchema,
   DemoInitialPasswordSchema,
@@ -30,8 +32,9 @@ const CreateDemoInfluencerSchema = BaseSchema.extend(DemoCouponSchema.shape).ext
   initialPassword: DemoInitialPasswordSchema,
 });
 
-function redirectWithError(request: NextRequest, error: string) {
-  return NextResponse.redirect(new URL(`/admin/influencers/new?error=${error}`, request.url), 303);
+function redirectWithError(request: NextRequest, error: string, prospectId?: string) {
+  const candidato = prospectId ? `&prospectId=${encodeURIComponent(prospectId)}` : "";
+  return redirecionar(`/admin/influencers/new?error=${error}${candidato}`);
 }
 
 export async function POST(request: NextRequest) {
@@ -40,10 +43,16 @@ export async function POST(request: NextRequest) {
 
   const formData = await request.formData();
   const fields = Object.fromEntries(formData);
+  // Vindo da prospecção ("Cadastrar como influenciador"): o candidato é ligado ao cadastro novo.
+  const prospectId =
+    typeof fields.prospectId === "string" && fields.prospectId.trim() !== ""
+      ? fields.prospectId.trim().slice(0, 40)
+      : undefined;
+  const voltarComErro = (error: string) => redirectWithError(request, error, prospectId);
 
   if (isDemoMode()) {
     const parsed = CreateDemoInfluencerSchema.safeParse(fields);
-    if (!parsed.success) return redirectWithError(request, "invalid");
+    if (!parsed.success) return voltarComErro("invalid");
 
     const { name, email, initialPassword, ...couponInput } = parsed.data;
     const coupon = demoCouponData(couponInput);
@@ -54,10 +63,10 @@ export async function POST(request: NextRequest) {
         where: { OR: [{ yampiPromoId: coupon.yampiPromoId }, { code: coupon.code }] },
       }),
     ]);
-    if (existingEmail) return redirectWithError(request, "email_taken");
-    if (existingCoupon) return redirectWithError(request, "coupon_taken");
+    if (existingEmail) return voltarComErro("email_taken");
+    if (existingCoupon) return voltarComErro("coupon_taken");
 
-    await prisma.influencer.create({
+    const criado = await prisma.influencer.create({
       data: {
         name,
         email,
@@ -66,12 +75,13 @@ export async function POST(request: NextRequest) {
       },
     });
     await registrarAcao(acesso.sessao, "influenciador.criado", name, `cupom ${coupon.code}`);
+    await vincularCandidato(prospectId, criado.id, acesso.sessao);
 
-    return NextResponse.redirect(new URL("/admin?ok=influenciador-criado", request.url), 303);
+    return redirecionar("/admin?ok=influenciador-criado");
   }
 
   const parsed = CreateInfluencerSchema.safeParse(fields);
-  if (!parsed.success) return redirectWithError(request, "invalid");
+  if (!parsed.success) return voltarComErro("invalid");
 
   const { name, email, yampiPromoId } = parsed.data;
 
@@ -79,12 +89,12 @@ export async function POST(request: NextRequest) {
     prisma.influencer.findUnique({ where: { email } }),
     prisma.coupon.findUnique({ where: { yampiPromoId } }),
   ]);
-  if (existingEmail) return redirectWithError(request, "email_taken");
-  if (existingCoupon) return redirectWithError(request, "coupon_taken");
+  if (existingEmail) return voltarComErro("email_taken");
+  if (existingCoupon) return voltarComErro("coupon_taken");
 
   const promocode = await getCheckoutProvider().getCoupon(yampiPromoId);
 
-  await prisma.influencer.create({
+  const criado = await prisma.influencer.create({
     data: {
       name,
       email,
@@ -96,6 +106,7 @@ export async function POST(request: NextRequest) {
   // pedidos daqui em diante.
   await backfillOrders();
   await registrarAcao(acesso.sessao, "influenciador.criado", name, `cupom ${promocode.code}`);
+  await vincularCandidato(prospectId, criado.id, acesso.sessao);
 
-  return NextResponse.redirect(new URL("/admin?ok=influenciador-criado", request.url), 303);
+  return redirecionar("/admin?ok=influenciador-criado");
 }

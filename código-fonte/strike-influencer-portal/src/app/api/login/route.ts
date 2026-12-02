@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { emailSchema } from "@/lib/auth/emailSchema";
@@ -23,10 +24,10 @@ export async function POST(request: NextRequest) {
 
   // Always redirect to the same "check your email" page regardless of outcome,
   // so this endpoint doesn't reveal which emails are registered.
-  const sentUrl = new URL("/login?sent=1", request.url);
+  const sentUrl = "/login?sent=1";
 
   if (!parsed.success) {
-    return NextResponse.redirect(sentUrl, 303);
+    return redirecionar(sentUrl);
   }
 
   const chaves = [
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
   ];
   const permitido = await consumirTentativas(chaves, LIMITE_LOGIN_INFLUENCIADOR);
   if (!permitido) {
-    return NextResponse.redirect(new URL("/login?error=bloqueado", request.url), 303);
+    return redirecionar("/login?error=bloqueado");
   }
 
   const influencer = await prisma.influencer.findUnique({
@@ -49,17 +50,17 @@ export async function POST(request: NextRequest) {
       (await verifyPassword(parsed.data.password, influencer.passwordHash));
 
     if (!valid) {
-      return NextResponse.redirect(new URL("/login?error=invalid", request.url), 303);
+      return redirecionar("/login?error=invalid");
     }
 
     await limparTentativas(chaves);
     await createInfluencerSession(influencer);
-    return NextResponse.redirect(new URL("/dashboard", request.url), 303);
+    return redirecionar("/dashboard");
   }
 
   // No modo demonstração não há e-mail configurado: o acesso é só por senha.
   if (isDemoMode()) {
-    return NextResponse.redirect(new URL("/login?error=password_required", request.url), 303);
+    return redirecionar("/login?error=password_required");
   }
 
   if (influencer && influencer.status === "ACTIVE") {
@@ -68,9 +69,9 @@ export async function POST(request: NextRequest) {
       // Mensagem amigável em vez de erro 500. Só aparece para e-mail
       // cadastrado (para os outros nada é enviado); é o preço de avisar a
       // pessoa, aceito porque só acontece durante uma falha do provedor.
-      return NextResponse.redirect(new URL("/login?error=envio", request.url), 303);
+      return redirecionar("/login?error=envio");
     }
   }
 
-  return NextResponse.redirect(sentUrl, 303);
+  return redirecionar(sentUrl);
 }

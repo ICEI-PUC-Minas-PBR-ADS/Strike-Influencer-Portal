@@ -38,8 +38,7 @@ export default async function EntrarComLinkPage({
             <form method="POST" action="/api/login/verify">
               <h1 className="mb-2 text-lg font-bold">Entrar no portal</h1>
               <p className="mb-4 text-sm text-strike-muted">
-                Toque em Entrar para acessar seu painel. O link vale por 15 minutos e só pode ser
-                usado uma vez.
+                Toque em Entrar para acessar seu painel. Este link só pode ser usado uma vez.
               </p>
               <input type="hidden" name="token" value={token} />
               <Button type="submit" className="w-full">

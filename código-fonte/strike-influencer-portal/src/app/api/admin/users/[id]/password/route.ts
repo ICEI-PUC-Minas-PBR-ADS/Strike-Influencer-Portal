@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
@@ -6,7 +7,7 @@ import { registrarAcao } from "@/lib/admin/auditLog";
 import { SenhaAdminSchema } from "@/lib/auth/adminUsers";
 
 function voltar(request: NextRequest, msg: string) {
-  return NextResponse.redirect(new URL(`/admin/users/admins?msg=${msg}`, request.url), 303);
+  return redirecionar(`/admin/users/admins?msg=${msg}`);
 }
 
 /** Redefine a senha de outro administrador e encerra as sessões dele. Só o dono. */

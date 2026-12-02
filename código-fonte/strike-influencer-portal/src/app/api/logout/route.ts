@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { deleteInfluencerSession } from "@/lib/auth/session";
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   await deleteInfluencerSession();
-  return NextResponse.redirect(new URL("/login", request.url), 303);
+  return redirecionar("/login");
 }

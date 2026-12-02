@@ -7,6 +7,8 @@ interface PedidoExibido {
   orderedAt: Date;
   status: string;
   valueProducts: { toString(): string } | number | null;
+  /** Taxa de comissão do mês do pedido, em pontos-base (padrão de 5% se ausente). */
+  taxaPontosBase?: number;
 }
 
 /**
@@ -16,7 +18,7 @@ interface PedidoExibido {
 export function OrdersTable({ orders }: { orders: PedidoExibido[] }) {
   const comissaoDe = (pedido: PedidoExibido) =>
     countsAsRevenue(pedido.status)
-      ? formatBRL(calculateCommission(Number(pedido.valueProducts ?? 0)))
+      ? formatBRL(calculateCommission(Number(pedido.valueProducts ?? 0), pedido.taxaPontosBase))
       : "—";
 
   return (

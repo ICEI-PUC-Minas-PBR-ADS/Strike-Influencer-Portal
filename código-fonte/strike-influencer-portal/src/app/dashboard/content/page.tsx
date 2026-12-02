@@ -12,6 +12,8 @@ import { formatDateKeyBrazil } from "@/lib/dates/dateRanges";
 import { formatDateBR } from "@/lib/shared/format";
 import { getInfluencerContentData } from "@/lib/content/queries";
 import { describeShipment } from "@/lib/shipments/describe";
+import { conteudoDoInfluenciadorAtivo } from "@/lib/content/feature";
+import { notFound } from "next/navigation";
 
 export default async function InfluencerContentPage({
   searchParams,
@@ -19,6 +21,8 @@ export default async function InfluencerContentPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const session = await verifyInfluencerSession();
+  // Oculto para o influenciador por enquanto: a equipe registra em nome dele (lib/content/feature.ts).
+  if (!conteudoDoInfluenciadorAtivo()) notFound();
   const { error } = await searchParams;
 
   const { shipments, products, posts } = await getInfluencerContentData(session.influencerId);
@@ -29,7 +33,8 @@ export default async function InfluencerContentPage({
         <h1 className="mb-1 text-2xl font-bold">Seus conteúdos</h1>
         <p className="mb-6 text-sm text-strike-muted">
           Registre aqui cada post, story ou reel que você publicou com produtos da Strike. A equipe confere e
-          acompanha o resultado de cada envio.
+          acompanha o resultado de cada envio. Depois de conferido, o conteúdo passa a contar na avaliação do seu
+          desempenho.
         </p>
 
         <Card className="mb-8">

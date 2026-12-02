@@ -26,15 +26,15 @@ export function UsersTabs({
   abas.push({ href: "/admin/users/profile", label: "Meu perfil" });
 
   return (
-    <nav className="mb-6 flex flex-wrap gap-1 border-b border-strike-border text-sm">
+    <nav className="mb-6 flex gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-strike-border text-[13px] font-bold uppercase tracking-[0.06em]">
       {abas.map((aba) => (
         <Link
           key={aba.href}
           href={aba.href}
           className={
             aba.href === active
-              ? "-mb-px border-b-2 border-strike-black px-3 py-2 font-semibold"
-              : "px-3 py-2 text-strike-muted hover:text-strike-black"
+              ? "-mb-px border-b-[3px] border-strike-yellow px-3 py-2.5 text-strike-black"
+              : "border-b-[3px] border-transparent px-3 py-2.5 text-strike-muted hover:text-strike-black"
           }
         >
           {aba.label}

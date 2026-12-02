@@ -14,7 +14,7 @@ import { Button, Select } from "@/components/ui";
 import { Pagination } from "@/components/shared/Pagination";
 import { SearchInput } from "@/components/shared/SearchInput";
 import { resolveSearch } from "@/lib/shared/pagination";
-import { isDemoMode } from "@/lib/demo/demoMode";
+import { isDemoMode, semeaduraDemoPermitida } from "@/lib/demo/demoMode";
 import { temNivel } from "@/lib/auth/adminRoles";
 
 const MONTH_OPTIONS_COUNT = 12;
@@ -29,6 +29,7 @@ export default async function AdminDashboardPage({
   const { month: requestedMonth, q: qParam, page, demo: demoAviso, pedidos: demoPedidos, erro } = await searchParams;
   const podeEditar = temNivel(sessao.role, "MANAGER");
   const demo = isDemoMode();
+  const podeSemear = semeaduraDemoPermitida();
   const selectedMonth =
     requestedMonth && isValidMonthKey(requestedMonth) ? requestedMonth : getCurrentMonthKeyBrazil();
   const monthOptions = getRecentMonthOptionsBrazil(MONTH_OPTIONS_COUNT);
@@ -46,7 +47,7 @@ export default async function AdminDashboardPage({
   return (
     <>
       <TopBar label="Admin">
-        {demo && podeEditar && (
+        {podeSemear && podeEditar && (
           <form method="POST" action="/api/admin/demo-seed">
             <button
               type="submit"
@@ -76,7 +77,7 @@ export default async function AdminDashboardPage({
         <AdminNav sessao={sessao} active="/admin" counts={navCounts} />
       </TopBar>
 
-      <div id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+      <div id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         {erro === "sem-permissao" && (
           <p className="mb-4 rounded-md border border-strike-danger bg-strike-white px-4 py-2 text-sm text-strike-danger">
             Seu nível de acesso não permite essa ação. Fale com um dono do painel.

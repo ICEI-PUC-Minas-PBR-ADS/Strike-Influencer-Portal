@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { prisma } from "@/lib/prisma";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { isValidMonthKey } from "@/lib/dates/dateRanges";
@@ -29,5 +30,5 @@ export async function POST(
     });
   }
 
-  return NextResponse.redirect(new URL(`/admin?month=${month}${aviso ? `&ok=${aviso}` : ""}`, request.url), 303);
+  return redirecionar(`/admin?month=${month}${aviso ? `&ok=${aviso}` : ""}`);
 }

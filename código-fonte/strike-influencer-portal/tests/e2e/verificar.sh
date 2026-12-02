@@ -104,7 +104,7 @@ echo "== B. Admin: primeiro login, sessão e limites =="
 confere "senha errada no admin volta com erro" "/admin/login?error=1" \
   "$(destino POST /api/admin/login -F email=$DONO_EMAIL -F password=senha-errada)"
 
-confere "login do admin cria o dono e entra" "/admin" \
+confere "login do admin cria o dono e entra" "/admin/panorama" \
   "$(destino POST /api/admin/login -c "$TMP/admin.txt" -F email=$DONO_EMAIL -F "password=$ADMIN_PASSWORD")"
 
 confere "/admin com sessão responde" 200 "$(status GET /admin -b "$TMP/admin.txt")"
@@ -153,8 +153,26 @@ confere "login com e-mail em maiúsculas e espaços entra (e-mail normalizado)" 
   "$(destino POST /api/login -F "email= ANA@Demo.Strike " -F password=demo12345)"
 
 confere "painel da Ana responde"        200 "$(status GET /dashboard -b "$TMP/ana.txt")"
-confere "tela de conteúdos da Ana"      200 "$(status GET /dashboard/content -b "$TMP/ana.txt")"
+# Registro de conteúdo pelo influenciador oculto por enquanto (lib/content/feature.ts).
+# Com loading.tsx o Next responde 200 e o 404 vem no corpo do stream; o que
+# importa é: a página "não encontrada" aparece e nada da tela de conteúdos vaza.
+curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard/content" > "$TMP/conteudo-oculto.html"
+N=$((N + 1))
+if grep -qE "NEXT_HTTP_ERROR_FALLBACK;404|não encontrada" "$TMP/conteudo-oculto.html" \
+   && ! grep -q "Seus conteúdos" "$TMP/conteudo-oculto.html" && ! grep -q 'name="productId"' "$TMP/conteudo-oculto.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  tela de conteúdos oculta para a Ana (não encontrada, sem vazar o formulário)"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  tela de conteúdos oculta para a Ana"
+fi
 confere "tela de links da Ana"          200 "$(status GET /dashboard/links -b "$TMP/ana.txt")"
+# Conquistas (mérito): carga do mês, peças recebidas e comissões pagas.
+confere "tela de conquistas da Ana"     200 "$(status GET /dashboard/conquistas -b "$TMP/ana.txt")"
+confere "conquistas sem login vão para o login" 307 "$(status GET /dashboard/conquistas)"
+curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard/conquistas" > "$TMP/conquistas.html"
+contem "conquistas mostram a carga do mês" "Carga de" "$TMP/conquistas.html"
+contem "conquistas mostram a escada de níveis" "Como a carga sobe" "$TMP/conquistas.html"
+curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard" > "$TMP/painel-carga.html"
+contem "painel mostra a faixa de carga com o caminho para Conquistas" "Ver suas conquistas" "$TMP/painel-carga.html"
 confere "influenciador não entra no admin" 307 "$(status GET /admin -b "$TMP/ana.txt")"
 
 # TD-01: data malformada na URL não pode derrubar o painel (era erro de servidor)
@@ -172,13 +190,15 @@ echo "== D1. Inscrição pública não revela e-mails cadastrados =="
 
 # inscrever <email> [campos extras...]  → destino do redirect
 # Telefone sem parênteses: no curl -F, um valor que começa com "(" abre uma
-# parte multipart aninhada e corrompe o formulário inteiro.
+# parte multipart aninhada e corrompe o formulário inteiro. Pelo mesmo motivo o
+# Instagram vai sem "@" (um valor que começa com "@" o curl lê como arquivo).
 inscrever() {
   local email="$1"; shift
   destino POST /api/influencers/apply -F "name=Teste E2E" -F "email=$email" -F "phone=11 91234-5678" \
     -F "cpf=529.982.247-25" -F shirtSize=M -F "addressStreet=Rua A" -F addressNumber=10 \
     -F "addressNeighborhood=Centro" -F "addressCity=São Paulo" -F addressState=SP \
-    -F addressZip=01000-000 -F desiredCouponCode=TESTE10 -F aceitePrivacidade=on "$@"
+    -F addressZip=01000-000 -F desiredCouponCode=TESTE10 -F aceitePrivacidade=on \
+    -F "instagram=teste.e2e.$RANDOM" "$@"
 }
 confere "inscrição com e-mail novo"                         "/inscricao?enviado=1" "$(inscrever "novo.$RANDOM@teste.local")"
 confere "inscrição com e-mail já cadastrado: mesma resposta" "/inscricao?enviado=1" "$(inscrever "ANA@demo.strike")"
@@ -268,12 +288,14 @@ else
 fi
 curl -s -b "$TMP/ana-pc.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard" > "$TMP/pc.html"
 contem "aparelho que trocou a senha continua logado" "Cliques nos links" "$TMP/pc.html"
+contem "painel mostra a comissão dos últimos 6 meses" "Sua comissão nos últimos 6 meses" "$TMP/pc.html"
+contem "painel mostra o cupom para copiar" "Copiar cupom" "$TMP/pc.html"
 
 echo "== E. Níveis de acesso do admin =="
 
-confere "login do gestor semeado" "/admin" \
+confere "login do gestor semeado" "/admin/panorama" \
   "$(destino POST /api/admin/login -c "$TMP/gestor.txt" -F email=gestor@demo.strike -F password=demo12345)"
-confere "login do leitura semeado" "/admin" \
+confere "login do leitura semeado" "/admin/panorama" \
   "$(destino POST /api/admin/login -c "$TMP/leitura.txt" -F email=leitura@demo.strike -F password=demo12345)"
 
 # id de um influenciador semeado, lido da própria listagem (link de edição)
@@ -397,29 +419,48 @@ contem "cron de cupons em modo demo não atualiza nada" "\"updated\":0" "$TMP/cr
 curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/influencers/new" > "$TMP/novo.html"
 contem "novo influenciador em modo demo pede cupom digitado" "name=\"couponCode\"" "$TMP/novo.html"
 
-echo "== I. Conteúdo vinculado ao modelo (FT-01b) =="
+echo "== I. Conteúdo registrado pela equipe, com modelo (FT-01b) =="
 
-curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard/content" > "$TMP/conteudo.html"
-contem "formulário de conteúdo tem o campo Modelo" "name=\"productId\"" "$TMP/conteudo.html"
-# id de um produto do catálogo, lido do próprio select (o conteúdo vem no fluxo RSC, com aspas escapadas)
-ID_PROD="$(grep -o 'value\\\?":\\\?"[a-z0-9]\{20,\}\\\?"' "$TMP/conteudo.html" | head -1 | grep -o '[a-z0-9]\{20,\}')"
-[ -z "$ID_PROD" ] && ID_PROD="$(grep -o 'value="[a-z0-9]\{20,\}"' "$TMP/conteudo.html" | head -1 | cut -d'"' -f2)"
-N=$((N + 1)); if [ -n "$ID_PROD" ]; then
-  PASSA=$((PASSA + 1)); echo "ok   $N  catálogo listado no select de modelo"
+# Data de hoje no horário de Brasília (o runner do CI roda em UTC).
+HOJE="$(TZ=America/Sao_Paulo date +%Y-%m-%d)"
+
+# O influenciador não registra mais conteúdo: rota fechada e item fora do menu.
+confere "registro de conteúdo pelo influenciador fechado" 404 \
+  "$(status POST /api/dashboard/content -b "$TMP/ana.txt" -F type=REEL -F network=INSTAGRAM -F "publishedAt=$HOJE")"
+curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard" > "$TMP/painel-menu.html"
+N=$((N + 1)); if grep -q "/dashboard/links" "$TMP/painel-menu.html" && ! grep -q "/dashboard/content" "$TMP/painel-menu.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  menu do influenciador sem Conteúdos"
 else
-  FALHA=$((FALHA + 1)); echo "ERRO $N  nenhum produto no select de modelo"
+  FALHA=$((FALHA + 1)); echo "ERRO $N  menu do influenciador sem Conteúdos"
 fi
 
-HOJE="$(date +%Y-%m-%d)"
-confere "registrar conteúdo com modelo" "/dashboard/content?ok=conteudo-registrado" \
-  "$(destino POST /api/dashboard/content -b "$TMP/ana.txt" -F type=REEL -F network=INSTAGRAM -F "publishedAt=$HOJE" -F "productId=$ID_PROD" -F note=reel-com-modelo-e2e)"
-confere "registrar conteúdo sem modelo continua funcionando" "/dashboard/content?ok=conteudo-registrado" \
-  "$(destino POST /api/dashboard/content -b "$TMP/ana.txt" -F type=POST -F network=TIKTOK -F "publishedAt=$HOJE" -F note=post-sem-modelo-e2e)"
-confere "modelo inexistente é recusado" "/dashboard/content?error=invalid" \
-  "$(destino POST /api/dashboard/content -b "$TMP/ana.txt" -F type=POST -F network=INSTAGRAM -F "publishedAt=$HOJE" -F productId=naoexiste123456789012)"
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/content/new" > "$TMP/conteudo-novo.html"
+contem "formulário de registro da equipe tem o campo Modelo" "name=\"productId\"" "$TMP/conteudo-novo.html"
+# id de um produto do catálogo, lido do select da tela de links da Ana (o conteúdo vem no fluxo RSC, com aspas escapadas)
+curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard/links" > "$TMP/links-prod.html"
+ID_PROD="$(grep -o 'value\\\?":\\\?"[a-z0-9]\{20,\}\\\?"' "$TMP/links-prod.html" | head -1 | grep -o '[a-z0-9]\{20,\}')"
+[ -z "$ID_PROD" ] && ID_PROD="$(grep -o 'value="[a-z0-9]\{20,\}"' "$TMP/links-prod.html" | head -1 | cut -d'"' -f2)"
+N=$((N + 1)); if [ -n "$ID_PROD" ]; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  catálogo listado no select de produto"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  nenhum produto no select de produto"
+fi
+ID_ANA="$(curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin?q=ana" \
+  | grep -o '/admin/influencers/[a-z0-9]\{20,\}/edit' | head -1 | cut -d/ -f4)"
 
-curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard/content" > "$TMP/conteudo2.html"
-contem "conteúdo sem modelo aparece como 'Sem modelo informado'" "Sem modelo informado" "$TMP/conteudo2.html"
+confere "equipe registra conteúdo com modelo (já conferido)" "/admin/content?status=all&ok=conteudo-registrado-equipe" \
+  "$(destino POST /api/admin/content -b "$TMP/admin.txt" -F "influencerId=$ID_ANA" -F type=REEL -F network=INSTAGRAM \
+     -F "publishedAt=$HOJE" -F "productId=$ID_PROD" -F note=reel-com-modelo-e2e)"
+confere "equipe registra conteúdo sem modelo" "/admin/content?status=all&ok=conteudo-registrado-equipe" \
+  "$(destino POST /api/admin/content -b "$TMP/admin.txt" -F "influencerId=$ID_ANA" -F type=POST -F network=TIKTOK \
+     -F "publishedAt=$HOJE" -F note=post-sem-modelo-e2e)"
+confere "modelo inexistente é recusado" "/admin/content/new?error=invalid&influencerId=$ID_ANA" \
+  "$(destino POST /api/admin/content -b "$TMP/admin.txt" -F "influencerId=$ID_ANA" -F type=POST -F network=INSTAGRAM \
+     -F "publishedAt=$HOJE" -F productId=naoexiste123456789012)"
+confere "leitura não registra conteúdo" "/admin?erro=sem-permissao" \
+  "$(destino POST /api/admin/content -b "$TMP/leitura.txt" -F "influencerId=$ID_ANA" -F type=POST -F network=INSTAGRAM \
+     -F "publishedAt=$HOJE")"
+
 curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/content?status=all" > "$TMP/conteudo-admin.html"
 contem "tela de conferência tem a coluna Modelo" ">Modelo<" "$TMP/conteudo-admin.html"
 contem "tela de conferência lista o reel registrado" "reel-com-modelo-e2e" "$TMP/conteudo-admin.html"
@@ -427,7 +468,245 @@ contem "tela de conferência lista o reel registrado" "reel-com-modelo-e2e" "$TM
 # Com loading.tsx cada texto sai duas vezes (HTML inicial + fluxo RSC): 8 × 2 = 16.
 SEM_MODELO="$(grep -o "Sem modelo informado" "$TMP/conteudo-admin.html" | wc -l | tr -d ' ')"
 confere "só o reel com modelo foge do 'Sem modelo informado' (8 de 9, ×2 pelo fluxo RSC)" 16 "$SEM_MODELO"
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/users/admins" > "$TMP/historico-registro.html"
+contem "histórico registra o conteúdo lançado pela equipe" "Registrou conteúdo pelo influenciador" "$TMP/historico-registro.html"
 confere "página inválida no painel do influenciador" 200 "$(status GET "/dashboard?page=abc" -b "$TMP/ana.txt")"
+
+echo "== J. Conteúdo conferido entra na pontuação =="
+
+# Gestor (não só o dono) confere e corrige o conteúdo registrado pelo influenciador.
+confere "gestor entra de novo após a re-semeadura" "/admin/panorama" \
+  "$(destino POST /api/admin/login -c "$TMP/gestor.txt" -F email=gestor@demo.strike -F password=demo12345)"
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/content?status=pending" > "$TMP/conf-pend.html"
+ID_CONT="$(grep -o '/admin/content/[a-z0-9]\{20,\}/edit' "$TMP/conf-pend.html" | head -1 | cut -d/ -f4)"
+N=$((N + 1)); if [ -n "$ID_CONT" ]; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  lista de conferência tem o link Editar"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  lista de conferência sem link Editar"
+fi
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/content/$ID_CONT/edit" > "$TMP/conf-edit.html"
+contem "tela de edição abre para o gestor" "Salvar e marcar conferido" "$TMP/conf-edit.html"
+
+# Leitura não edita: nem a tela nem a rota.
+curl -s -b "$TMP/leitura.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/content/$ID_CONT/edit" > "$TMP/conf-edit-leitura.html"
+N=$((N + 1))
+if grep -q "sem-permissao" "$TMP/conf-edit-leitura.html" && ! grep -q "Salvar e marcar conferido" "$TMP/conf-edit-leitura.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  tela de edição de conteúdo nega leitura"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  tela de edição de conteúdo nega leitura"
+fi
+curl -s -b "$TMP/leitura.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/content?status=all" > "$TMP/conf-leitura.html"
+N=$((N + 1))
+if grep -q "Somente leitura" "$TMP/conf-leitura.html" && ! grep -q "/admin/content/[a-z0-9]\{20,\}/edit" "$TMP/conf-leitura.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  leitura vê os conteúdos sem as ações de conferência"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  leitura vê ações de conferência"
+fi
+confere "leitura não edita conteúdo (rota)" "/admin?erro=sem-permissao" \
+  "$(destino POST "/api/admin/content/$ID_CONT/update" -b "$TMP/leitura.txt" \
+     -F type=REEL -F network=INSTAGRAM -F "publishedAt=$HOJE" -F conferir=1)"
+confere "envio de outro dono ou inexistente é recusado" \
+  "/admin/content/$ID_CONT/edit?error=invalid&returnTo=%2Fadmin%2Fcontent" \
+  "$(destino POST "/api/admin/content/$ID_CONT/update" -b "$TMP/gestor.txt" -F returnTo=/admin/content \
+     -F type=REEL -F network=INSTAGRAM -F "publishedAt=$HOJE" -F shipmentId=naoexiste123456789012)"
+
+confere "gestor corrige e marca conferido de uma vez" "/admin/content?ok=conteudo-salvo-conferido" \
+  "$(destino POST "/api/admin/content/$ID_CONT/update" -b "$TMP/gestor.txt" -F returnTo=/admin/content \
+     -F type=REEL -F network=INSTAGRAM -F "publishedAt=$HOJE" -F note=conferido-pelo-gestor-e2e -F conferir=1)"
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/content/$ID_CONT/edit" > "$TMP/conf-edit2.html"
+contem "edição gravada (observação nova)" "conferido-pelo-gestor-e2e" "$TMP/conf-edit2.html"
+N=$((N + 1)); if grep -q "Salvar e marcar conferido" "$TMP/conf-edit2.html"; then
+  FALHA=$((FALHA + 1)); echo "ERRO $N  conteúdo conferido ainda oferece 'Salvar e marcar conferido'"
+else
+  PASSA=$((PASSA + 1)); echo "ok   $N  conteúdo ficou conferido"
+fi
+confere "salvar sem conferir avisa só a atualização" "/admin/content?ok=conteudo-salvo" \
+  "$(destino POST "/api/admin/content/$ID_CONT/update" -b "$TMP/gestor.txt" -F returnTo=/admin/content \
+     -F type=REEL -F network=INSTAGRAM -F "publishedAt=$HOJE" -F note=conferido-pelo-gestor-e2e)"
+
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/analytics" > "$TMP/analises.html"
+contem "Análises mostram o ranking de conteúdo conferido" "Mais conteúdo conferido" "$TMP/analises.html"
+contem "Análises explicam os pesos da pontuação" "conteúdo 20%" "$TMP/analises.html"
+confere "Análises ordenam por conteúdo" 200 "$(status GET "/admin/analytics?sort=contentPoints" -b "$TMP/admin.txt")"
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/users/admins" > "$TMP/historico.html"
+contem "histórico registra a conferência" "Conferiu conteúdo" "$TMP/historico.html"
+contem "histórico registra a edição" "Editou conteúdo" "$TMP/historico.html"
+
+echo "== K. Metas mensais =="
+
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/goals" > "$TMP/metas.html"
+contem "tela de metas abre com a meta padrão editável" "Salvar meta padrão" "$TMP/metas.html"
+contem "tela de metas lista os influenciadores ativos" "Ana Souza" "$TMP/metas.html"
+contem "ajuste semeado da Ana aparece como ajustada" "Ajustada" "$TMP/metas.html"
+# Ana é a primeira em ordem alfabética: o primeiro link "Ajustar" é o dela.
+ID_ANA_META="$(grep -o '/admin/goals/[a-z0-9]\{20,\}' "$TMP/metas.html" | head -1 | cut -d/ -f4)"
+
+curl -s -b "$TMP/leitura.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/goals" > "$TMP/metas-leitura.html"
+N=$((N + 1))
+if grep -q "Ana Souza" "$TMP/metas-leitura.html" && ! grep -q "Salvar meta padrão" "$TMP/metas-leitura.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  leitura vê as metas sem poder editar"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  leitura vê as metas sem poder editar"
+fi
+confere "leitura não altera a meta padrão (rota)" "/admin?erro=sem-permissao" \
+  "$(destino POST /api/admin/goals/default -b "$TMP/leitura.txt" -F revenueTarget=1 -F contentTarget=1)"
+confere "meta negativa é recusada" "/admin/goals?error=invalid" \
+  "$(destino POST /api/admin/goals/default -b "$TMP/gestor.txt" -F revenueTarget=-5 -F contentTarget=1)"
+confere "gestor salva a meta padrão" "/admin/goals?ok=meta-padrao-salva" \
+  "$(destino POST /api/admin/goals/default -b "$TMP/gestor.txt" -F revenueTarget=2000 -F contentTarget=4)"
+
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/goals/$ID_ANA_META" > "$TMP/meta-ana.html"
+contem "tela de ajuste da meta da Ana" "Meta de Ana Souza" "$TMP/meta-ana.html"
+# 1 conteúdo: a equipe registrou conteúdos da Ana hoje (seções I e J), então ela bate a meta de conteúdo.
+confere "gestor ajusta a meta da Ana" "/admin/goals?ok=meta-ajustada" \
+  "$(destino POST "/api/admin/goals/$ID_ANA_META" -b "$TMP/gestor.txt" -F revenueTarget=100000 -F contentTarget=1)"
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/goals" > "$TMP/metas2.html"
+contem "conteúdo registrado pela equipe conta na meta (meta batida)" "Meta batida" "$TMP/metas2.html"
+curl -s -b "$TMP/ana.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/dashboard" > "$TMP/painel-meta.html"
+contem "Ana vê a própria meta no painel" "Sua meta de" "$TMP/painel-meta.html"
+contem "painel da Ana mostra a meta de vendas ajustada" "100.000,00" "$TMP/painel-meta.html"
+N=$((N + 1)); if grep -q "Progresso da meta de conteúdos" "$TMP/painel-meta.html"; then
+  FALHA=$((FALHA + 1)); echo "ERRO $N  painel da Ana mostra meta de conteúdo com o registro oculto"
+else
+  PASSA=$((PASSA + 1)); echo "ok   $N  meta de conteúdo fica fora do painel enquanto o registro está oculto"
+fi
+
+# Vigência: três meses atrás vale a meta padrão semeada daquele mês (R$ 1.200), não a nova.
+MES_ANTIGO="$(TZ=America/Sao_Paulo date -d "$(TZ=America/Sao_Paulo date +%Y-%m-15) -3 month" +%Y-%m)"
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/goals?month=$MES_ANTIGO" > "$TMP/metas-antigo.html"
+contem "mês antigo mantém a meta que tinha" "1.200,00" "$TMP/metas-antigo.html"
+contem "mês encerrado não é editável" "mês encerrado" "$TMP/metas-antigo.html"
+confere "mês inválido na URL cai no mês atual" 200 "$(status GET "/admin/goals?month=abc" -b "$TMP/admin.txt")"
+
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/users/admins" > "$TMP/historico-metas.html"
+contem "histórico registra a meta padrão" "Alterou a meta padrão" "$TMP/historico-metas.html"
+contem "histórico registra o ajuste" "Ajustou meta de influenciador" "$TMP/historico-metas.html"
+
+echo "== L. Prospecção de influenciadores =="
+
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects" > "$TMP/prosp.html"
+contem "tela de prospecção mostra o funil" "Taxa de fechamento" "$TMP/prosp.html"
+contem "tela de prospecção tem a análise por porte" "Candidatos em aberto por porte" "$TMP/prosp.html"
+contem "candidatos semeados aparecem" "luiza_streetwear_demo" "$TMP/prosp.html"
+
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects?followUp=1" > "$TMP/prosp-venc.html"
+N=$((N + 1))
+if grep -q "rafa_skate_demo" "$TMP/prosp-venc.html" && grep -q "bia_fitstyle_demo" "$TMP/prosp-venc.html" \
+   && ! grep -q "luiza_streetwear_demo" "$TMP/prosp-venc.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  filtro de contatos vencidos (atrasado e hoje entram; amanhã não)"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  filtro de contatos vencidos"
+fi
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects?stage=CLOSED" > "$TMP/prosp-fech.html"
+N=$((N + 1))
+if grep -q "caio_moves_demo" "$TMP/prosp-fech.html" && ! grep -q "luiza_streetwear_demo" "$TMP/prosp-fech.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  filtro por etapa"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  filtro por etapa"
+fi
+for PG in abc 9999; do
+  confere "/admin/prospects?page=$PG responde" 200 "$(status GET "/admin/prospects?page=$PG&sort=xyz&tier=zz" -b "$TMP/admin.txt")"
+done
+
+curl -s -b "$TMP/leitura.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects" > "$TMP/prosp-leitura.html"
+N=$((N + 1))
+if grep -q "luiza_streetwear_demo" "$TMP/prosp-leitura.html" && ! grep -q "Novo candidato" "$TMP/prosp-leitura.html" \
+   && ! grep -q "/admin/prospects/[a-z0-9]\{20,\}" "$TMP/prosp-leitura.html"; then
+  PASSA=$((PASSA + 1)); echo "ok   $N  leitura vê a prospecção sem editar"
+else
+  FALHA=$((FALHA + 1)); echo "ERRO $N  leitura vê a prospecção sem editar"
+fi
+confere "leitura não cadastra candidato (rota)" "/admin?erro=sem-permissao" \
+  "$(destino POST /api/admin/prospects -b "$TMP/leitura.txt" -F name=X -F handle=x -F network=INSTAGRAM -F stage=IDENTIFIED)"
+
+# --form-string: no curl -F, valor começando com "@" seria lido como arquivo.
+confere "gestor cadastra candidato (@ e link normalizados, milhar e vírgula aceitos)" "/admin/prospects?ok=candidato-criado" \
+  "$(destino POST /api/admin/prospects -b "$TMP/gestor.txt" -F "name=Nova Promessa" --form-string "handle=@Nova.Promessa_E2E" \
+     -F network=INSTAGRAM -F followers=12.500 -F engagementRate=4,1 -F fitScore=4 -F stage=IDENTIFIED \
+     -F email=e2e.nova@teste.local -F "nextContactAt=$HOJE")"
+confere "mesmo perfil não entra duas vezes" "/admin/prospects/new?error=duplicado" \
+  "$(destino POST /api/admin/prospects -b "$TMP/gestor.txt" -F "name=Outra" \
+     -F "handle=https://www.instagram.com/nova.promessa_e2e/" -F network=INSTAGRAM -F stage=IDENTIFIED)"
+confere "engajamento acima de 100% é recusado" "/admin/prospects/new?error=invalid" \
+  "$(destino POST /api/admin/prospects -b "$TMP/gestor.txt" -F "name=Outra" -F handle=outra_e2e \
+     -F network=INSTAGRAM -F engagementRate=150 -F stage=IDENTIFIED)"
+
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects?q=nova.promessa" > "$TMP/prosp-busca.html"
+contem "busca acha o candidato pelo @" "Nova Promessa" "$TMP/prosp-busca.html"
+contem "seguidores digitados com milhar foram gravados" "12.500 seguidores" "$TMP/prosp-busca.html"
+ID_PROSP="$(grep -o '/admin/prospects/[a-z0-9]\{20,\}' "$TMP/prosp-busca.html" | head -1 | cut -d/ -f4)"
+
+confere "gestor move o candidato para Fechado" "/admin/prospects?ok=candidato-salvo" \
+  "$(destino POST "/api/admin/prospects/$ID_PROSP/update" -b "$TMP/gestor.txt" -F "name=Nova Promessa" \
+     -F handle=nova.promessa_e2e -F network=INSTAGRAM -F followers=12500 -F engagementRate=4.1 -F fitScore=5 \
+     -F stage=CLOSED -F email=e2e.nova@teste.local)"
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects/$ID_PROSP" > "$TMP/prosp-edit.html"
+contem "candidato fechado oferece o cadastro de influenciador" "Cadastrar como influenciador" "$TMP/prosp-edit.html"
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/influencers/new?prospectId=$ID_PROSP" > "$TMP/prosp-novo-inf.html"
+contem "cadastro de influenciador vem preenchido pelo candidato" "e2e.nova@teste.local" "$TMP/prosp-novo-inf.html"
+confere "candidato vira influenciador" "/admin?ok=influenciador-criado" \
+  "$(destino POST /api/admin/influencers -b "$TMP/gestor.txt" -F "name=Nova Promessa" -F email=e2e.nova@teste.local \
+     -F couponCode=NOVA10 -F discountType=percentage -F discountValue=10 -F initialPassword=senha-e2e-123 \
+     -F "prospectId=$ID_PROSP")"
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects/$ID_PROSP" > "$TMP/prosp-edit2.html"
+contem "candidato fica ligado ao influenciador" "Virou influenciador" "$TMP/prosp-edit2.html"
+
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/users/admins" > "$TMP/historico-prosp.html"
+contem "histórico registra a mudança de etapa" "Mudou etapa de candidato" "$TMP/historico-prosp.html"
+contem "histórico registra a conversão" "Cadastrou candidato como influenciador" "$TMP/historico-prosp.html"
+
+confere "gestor exclui candidato" "/admin/prospects?ok=candidato-excluido" \
+  "$(destino POST "/api/admin/prospects/$ID_PROSP/delete" -b "$TMP/gestor.txt")"
+curl -s -b "$TMP/gestor.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/prospects?q=nova.promessa" > "$TMP/prosp-busca2.html"
+contem "candidato excluído some da lista" "Nenhum candidato com esses filtros" "$TMP/prosp-busca2.html"
+confere "influenciador criado continua entrando" "/dashboard" \
+  "$(destino POST /api/login -c "$TMP/nova.txt" -F email=e2e.nova@teste.local -F password=senha-e2e-123)"
+
+echo "== M. Análises para a equipe e exportação =="
+
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/analytics" > "$TMP/analises2.html"
+contem "Análises mostram os pontos de atenção" "Pontos de atenção" "$TMP/analises2.html"
+contem "Análises mostram se as vendas pagaram os envios" "As vendas pagaram os envios" "$TMP/analises2.html"
+contem "Análises comparam com o período anterior" "comparado com" "$TMP/analises2.html"
+contem "Análises explicam de onde vem a pontuação" "Melhor geral" "$TMP/analises2.html"
+for P in week quarter semiannual year; do
+  confere "Análises por $P respondem" 200 "$(status GET "/admin/analytics?period=$P" -b "$TMP/admin.txt")"
+done
+confere "período inválido na URL não derruba as Análises" 200 "$(status GET "/admin/analytics?period=xyz&periodKey=abc" -b "$TMP/admin.txt")"
+
+curl -s -D "$TMP/csv-cabecalhos.txt" -o "$TMP/analises.csv" -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" \
+  "$BASE/api/admin/analytics/export?period=month"
+contem "exportação responde CSV" "text/csv" "$TMP/csv-cabecalhos.txt"
+contem "exportação vem como arquivo" "attachment; filename=" "$TMP/csv-cabecalhos.txt"
+contem "CSV tem o cabeçalho em português" "Influenciador;Cupom;Status" "$TMP/analises.csv"
+contem "CSV traz os influenciadores" "Ana Souza" "$TMP/analises.csv"
+confere "leitura também exporta" 200 "$(status GET "/api/admin/analytics/export?period=month" -b "$TMP/leitura.txt")"
+confere "exportação sem sessão é 401" 401 "$(status GET "/api/admin/analytics/export?period=month")"
+
+echo "== N. Panorama da equipe =="
+
+confere "Panorama sem sessão vai para o login" 307 "$(status GET /admin/panorama)"
+confere "Panorama responde para o dono" 200 "$(status GET /admin/panorama -b "$TMP/admin.txt")"
+curl -s -b "$TMP/admin.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/panorama" > "$TMP/panorama.html"
+contem "Panorama está no menu" 'href="/admin/panorama"' "$TMP/panorama.html"
+contem "Panorama mostra as vendas do mês até agora" "até agora" "$TMP/panorama.html"
+contem "Panorama compara com o mesmo ponto do mês anterior" "mesmo ponto de" "$TMP/panorama.html"
+contem "Panorama lista o que precisa de ação" "Precisa de você" "$TMP/panorama.html"
+contem "Panorama mostra quem mais vendeu" "Quem mais vendeu em" "$TMP/panorama.html"
+contem "Panorama mostra as metas do mês" "Abrir metas" "$TMP/panorama.html"
+contem "Panorama mostra os últimos 6 meses" "Vendas dos últimos 6 meses" "$TMP/panorama.html"
+confere "gestor entra pelo Panorama" "/admin/panorama" \
+  "$(destino POST /api/admin/login -c "$TMP/gestor-n.txt" -F email=gestor@demo.strike -F password=demo12345)"
+confere "gestor abre o Panorama" 200 "$(status GET /admin/panorama -b "$TMP/gestor-n.txt")"
+confere "leitura entra pelo Panorama" "/admin/panorama" \
+  "$(destino POST /api/admin/login -c "$TMP/leitura-n.txt" -F email=leitura@demo.strike -F password=demo12345)"
+curl -s -b "$TMP/leitura-n.txt" -H "X-Forwarded-For: $(ip_novo)" "$BASE/admin/panorama" > "$TMP/panorama-leitura.html"
+contem "leitura vê o Panorama" "Precisa de você" "$TMP/panorama-leitura.html"
+N=$((N + 1)); if grep -q 'href="/admin/influencers/new"' "$TMP/panorama-leitura.html"; then
+  FALHA=$((FALHA + 1)); printf 'ERRO %2d  %s\n' "$N" "leitura não vê o botão de novo influenciador"
+else
+  PASSA=$((PASSA + 1)); printf 'ok   %2d  %s\n' "$N" "leitura não vê o botão de novo influenciador"
+fi
 
 echo
 echo "RESULTADO: $PASSA de $N verificações passaram, $FALHA falharam."

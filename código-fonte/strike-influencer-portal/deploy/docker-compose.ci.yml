@@ -1,0 +1,16 @@
+# Só para o teste no GitHub Actions: imagens construídas no próprio job, HTTP
+# sem certificado (Caddy em :80) e a porta do app aberta para a suíte E2E.
+services:
+  migrate:
+    image: app-strike-migrate:ci
+  app:
+    image: app-strike:ci
+    ports:
+      - "3000:3000"
+  agendador:
+    image: app-strike:ci
+    environment:
+      AGENDADOR_EXECUTAR_AGORA: "1"
+  caddy:
+    environment:
+      DOMINIO: ":80"

@@ -41,6 +41,56 @@ export function countsAsRevenue(status: string): boolean {
 }
 
 /**
+ * Status da Bestfy → vocabulário interno (o mesmo dos pedidos da Yampi), para
+ * as vendas das duas lojas passarem pelas mesmas regras de venda e comissão.
+ *
+ * Confirmados em avisos reais da Strike (28/10/2026): PENDING (Pix gerado),
+ * PAID e REFUNDED. Os demais seguem nomes usuais de gateway e entram por
+ * precaução; conferir quando aparecerem nos avisos (tabela BestfyEvento) e
+ * ajustar AQUI.
+ *
+ * Ao contrário da Yampi, a regra da Bestfy é de INCLUSÃO: só pagamento
+ * confirmado vira venda. Status desconhecido vira "aguardando pagamento" (não
+ * conta) e o webhook registra um aviso no log — comissão nunca nasce de um
+ * pagamento que não foi confirmado.
+ */
+const STATUS_DA_BESTFY: Record<string, string> = {
+  paid: "paid",
+  approved: "paid",
+  // Reembolso parcial: o pedido ainda gerou venda (mesma decisão da Yampi).
+  partially_refunded: "paid",
+  refunded: "refunded",
+  chargeback: "chargeback",
+  chargedback: "chargeback",
+  charged_back: "chargeback",
+  // Contestação aberta: o dinheiro fica retido, então não conta até resolver.
+  in_protest: "chargeback",
+  canceled: "canceled",
+  cancelled: "canceled",
+  expired: "canceled",
+  refused: "refused",
+  failed: "refused",
+  declined: "refused",
+  pending: "waiting_payment",
+  waiting_payment: "waiting_payment",
+  processing: "waiting_payment",
+  authorized: "waiting_payment",
+};
+
+export function statusBestfyConhecido(status: string): boolean {
+  return Object.hasOwn(STATUS_DA_BESTFY, normalizarStatus(status));
+}
+
+export function statusDaBestfy(status: string): string {
+  return statusBestfyConhecido(status) ? STATUS_DA_BESTFY[normalizarStatus(status)] : "waiting_payment";
+}
+
+/** Pagamento ainda não confirmado (Pix gerado, boleto em aberto...). */
+export function ehAguardandoPagamento(status: string): boolean {
+  return normalizarStatus(status) === "waiting_payment";
+}
+
+/**
  * Data a gravar em Order.reversedAt quando o pedido muda de status.
  *
  * - Deixou de contar (pago → cancelado/estornado): marca agora, ou mantém a

@@ -70,6 +70,11 @@ publicação e testes estão no [README do código](código-fonte/strike-influen
 
 ## Histórico de versões
 
+* 1.1.0
+    * Ajustes pedidos na validação com a Strike: metas mensais, registro de conteúdo pela equipe,
+      comissão por influenciador, vendas recebidas pela Bestfy e aprovação com cupom da Bestfy.
+    * Panorama da equipe, prospecção de influenciadores, análises com comparação de períodos e
+      tela de conquistas do influenciador.
 * 1.0.0
     * Documentação completa: contexto, especificação, modelagem dos processos (AS-IS e TO-BE),
       projeto da solução, planejamento, interface, indicadores, conclusão e referências.

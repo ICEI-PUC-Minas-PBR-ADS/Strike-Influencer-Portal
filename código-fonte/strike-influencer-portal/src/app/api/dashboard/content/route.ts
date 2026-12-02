@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { ContentPostFormSchema } from "@/lib/content/schema";
 import { verifyInfluencerSession } from "@/lib/auth/dal";
+import { conteudoDoInfluenciadorAtivo } from "@/lib/content/feature";
 import { parseDateKeyBrazil } from "@/lib/dates/dateRanges";
 import { prisma } from "@/lib/prisma";
 
 /** Registra um conteúdo publicado pelo influenciador logado. Nasce como "aguardando conferência". */
 export async function POST(request: NextRequest) {
   const session = await verifyInfluencerSession();
-  const backTo = (query: string) => NextResponse.redirect(new URL(`/dashboard/content${query}`, request.url), 303);
+  // Registro pelo influenciador oculto por enquanto (lib/content/feature.ts).
+  if (!conteudoDoInfluenciadorAtivo()) return new NextResponse("Not found", { status: 404 });
+  const backTo = (query: string) => redirecionar(`/dashboard/content${query}`);
 
   const parsed = ContentPostFormSchema.safeParse(Object.fromEntries(await request.formData()));
   if (!parsed.success) return backTo("?error=invalid");

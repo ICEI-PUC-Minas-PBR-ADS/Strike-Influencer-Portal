@@ -1,13 +1,22 @@
 import { Input, Label, Select } from "@/components/ui";
 
 /**
- * Campos do cupom e da senha inicial usados no modo demonstração, quando não há
- * Yampi para escolher o cupom nem e-mail para enviar o link de acesso.
+ * Campos do cupom digitado à mão: no modo demonstração (com a senha inicial,
+ * porque não há e-mail para o link de acesso) e na aprovação com cupom da
+ * Bestfy (sem senha: o influenciador recebe o link por e-mail).
  */
-export function DemoCouponFields({ defaultCode }: { defaultCode?: string }) {
+export function DemoCouponFields({
+  defaultCode,
+  comSenha = true,
+  rotuloDoCodigo = "Código do cupom",
+}: {
+  defaultCode?: string;
+  comSenha?: boolean;
+  rotuloDoCodigo?: string;
+}) {
   return (
     <>
-      <Label htmlFor="couponCode">Código do cupom</Label>
+      <Label htmlFor="couponCode">{rotuloDoCodigo}</Label>
       <Input
         id="couponCode"
         name="couponCode"
@@ -39,6 +48,8 @@ export function DemoCouponFields({ defaultCode }: { defaultCode?: string }) {
         </div>
       </div>
 
+      {comSenha && (
+        <>
       <Label htmlFor="initialPassword">Senha inicial do influenciador</Label>
       <Input
         id="initialPassword"
@@ -52,6 +63,8 @@ export function DemoCouponFields({ defaultCode }: { defaultCode?: string }) {
         Mínimo de 8 caracteres. Passe ao influenciador junto com o e-mail: ele entra com os dois
         em /login e pode trocar a senha depois no painel.
       </p>
+        </>
+      )}
     </>
   );
 }

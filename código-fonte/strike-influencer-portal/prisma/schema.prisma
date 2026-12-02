@@ -53,6 +53,10 @@ model Influencer {
   loginTokens        LoginToken[]
   commissionPayments CommissionPayment[]
   shipments          Shipment[]
+  goals              InfluencerGoal[]
+  commissionRates    InfluencerCommissionRate[]
+  /// Candidato da prospecção que virou este influenciador (se veio de lá).
+  prospect           Prospect?
   contentPosts       ContentPost[]
 }
 
@@ -337,6 +341,7 @@ model AdminUser {
   updatedAt      DateTime  @updatedAt
 
   auditEntries AdminAuditLog[]
+  prospects    Prospect[]
 }
 
 /// Níveis de acesso do admin, do mais restrito ao mais amplo.
@@ -359,4 +364,115 @@ model AdminAuditLog {
   createdAt DateTime   @default(now())
 
   @@index([createdAt])
+}
+
+/// Meta mensal PADRÃO, que vale para todo influenciador sem ajuste próprio.
+/// Vigência por mês: a linha de "AAAA-MM" vale desse mês em diante, até a
+/// próxima linha. Mudar a meta em outubro não reescreve setembro. Campo nulo =
+/// sem meta daquela medida. Ver src/lib/goals/goals.ts.
+model GoalDefault {
+  month         String   @id
+  /// Vendas do mês em R$ (total dos pedidos válidos do cupom, a mesma base das Análises).
+  revenueTarget Decimal? @db.Decimal(12, 2)
+  /// Quantidade de conteúdos conferidos pela equipe no mês (pela data de publicação).
+  contentTarget Int?
+  updatedAt     DateTime @updatedAt
+}
+
+/// Ajuste da meta de UM influenciador, com a mesma vigência por mês da
+/// GoalDefault. Campo nulo = segue a meta padrão naquela medida.
+model InfluencerGoal {
+  influencer    Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId  String
+  month         String
+  revenueTarget Decimal?   @db.Decimal(12, 2)
+  contentTarget Int?
+  updatedAt     DateTime   @updatedAt
+
+  @@id([influencerId, month])
+}
+
+/// Taxa de comissão de UM influenciador, com a mesma vigência por mês das
+/// metas: cada linha vale do mês dela em diante, até a próxima. Sem nenhuma
+/// linha, vale a taxa padrão (5%). Mudar em outubro não reescreve setembro, então
+/// comissões já pagas não mudam. Ver src/lib/influencers/commission.ts.
+model InfluencerCommissionRate {
+  influencer      Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  influencerId    String
+  month           String
+  /// Em pontos-base: 500 = 5%, 750 = 7,5%.
+  rateBasisPoints Int
+  updatedAt       DateTime   @updatedAt
+
+  @@id([influencerId, month])
+}
+
+/// Etapas do funil de prospecção, na ordem em que um candidato avança.
+enum ProspectStage {
+  IDENTIFIED
+  CONTACTED
+  NEGOTIATING
+  CLOSED
+  DISCARDED
+}
+
+/// Candidato a influenciador que a equipe está prospectando. Os números
+/// (seguidores, engajamento) são preenchidos pela equipe a partir do perfil
+/// público. LGPD: guardar só dados públicos do perfil e contato profissional;
+/// excluir o candidato descartado quando não houver mais motivo para mantê-lo.
+model Prospect {
+  id             String         @id @default(cuid())
+  name           String
+  /// Usuário na rede, sem "@" e em minúsculas (src/lib/prospects/schema.ts).
+  handle         String
+  network        ContentNetwork @default(INSTAGRAM)
+  followers      Int?
+  /// Taxa de engajamento em %, ex.: 3.25.
+  engagementRate Decimal?       @db.Decimal(5, 2)
+  niche          String?
+  city           String?
+  state          String?
+  email          String?
+  phone          String?
+  /// Como o candidato chegou (indicação, busca, evento...).
+  source         String?
+  /// Aderência à marca na avaliação da equipe, de 1 a 5.
+  fitScore       Int?
+  stage          ProspectStage  @default(IDENTIFIED)
+  /// Quando entrou na etapa atual: mostra candidatos parados e o tempo até fechar.
+  stageChangedAt DateTime       @default(now())
+  owner          AdminUser?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  ownerId        String?
+  nextContactAt  DateTime?
+  note           String?
+  /// Influenciador cadastrado a partir deste candidato.
+  influencer     Influencer?    @relation(fields: [influencerId], references: [id], onDelete: SetNull)
+  influencerId   String?        @unique
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([network, handle])
+  @@index([stage])
+  @@index([nextContactAt])
+  @@index([ownerId])
+}
+
+/// Modo de captura da Bestfy: cada aviso do webhook e a venda completa buscada
+/// na API (ver src/app/api/webhooks/bestfy). Ainda não vira pedido nem comissão:
+/// serve para conferir quais dados a Bestfy manda antes de ligar ao programa.
+model BestfyEvento {
+  id            String   @id @default(cuid())
+  recebidoEm    DateTime @default(now())
+  evento        String?
+  transactionId String?
+  status        String?
+  /// Corpo do webhook, como chegou.
+  payload       Json
+  /// GET /transaction/{id} na API da Bestfy, quando a busca funciona.
+  transacao     Json?
+  /// Motivo da falha na busca da venda, se houver.
+  erro          String?
+
+  @@index([transactionId])
+  @@index([recebidoEm])
 }

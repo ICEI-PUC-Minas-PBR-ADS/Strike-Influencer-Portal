@@ -3,8 +3,8 @@ import { cx } from "./cx";
 
 const buttonVariants = {
   primary: "bg-strike-black text-strike-white hover:bg-black",
-  secondary: "bg-strike-yellow text-strike-black hover:brightness-95",
-  ghost: "bg-transparent text-strike-black border border-strike-border hover:bg-white",
+  secondary: "bg-strike-yellow text-strike-night hover:brightness-95",
+  ghost: "bg-transparent text-strike-black border-2 border-strike-black hover:bg-strike-black hover:text-strike-white",
 };
 
 export function Button({
@@ -15,7 +15,7 @@ export function Button({
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2.5 text-sm font-bold uppercase tracking-wide transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
         buttonVariants[variant],
         className,
       )}

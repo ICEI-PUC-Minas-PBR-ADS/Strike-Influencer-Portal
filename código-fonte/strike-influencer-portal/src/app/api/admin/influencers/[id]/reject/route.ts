@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { mapErrorToResponse } from "@/lib/errors";
 import { recusarInscricao } from "@/lib/influencers/service";
@@ -16,8 +17,5 @@ export async function POST(
   } catch (erro) {
     return mapErrorToResponse(erro, request);
   }
-  return NextResponse.redirect(
-    new URL("/admin/influencers/pending?ok=inscricao-recusada", request.url),
-    303,
-  );
+  return redirecionar("/admin/influencers/pending?ok=inscricao-recusada");
 }

@@ -17,5 +17,5 @@
       "schedule": "0 7 * * *"
     }
   ],
-  "buildCommand": "npx prisma migrate deploy && npm run build"
+  "buildCommand": "bash scripts/vercel-build.sh"
 }

@@ -1,0 +1,103 @@
+# Strike Portal em contêineres: app, banco, HTTPS, tarefas diárias e backup.
+#
+# Na VPS: pasta /opt/strike com este arquivo, o Caddyfile, o backup.sh e o .env
+# (modelo em deploy/exemplo.env). Subir: docker compose up -d
+# As imagens vêm do GitHub (ghcr.io); o deploy automático atualiza IMAGE_TAG.
+
+name: strike
+
+x-imagem-app: &imagem-app
+  image: ghcr.io/matheusmachadooliveira/app-strike:${IMAGE_TAG:-latest}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-strike}
+      POSTGRES_USER: ${POSTGRES_USER:-strike}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Aplica as migrações e sai; o app só sobe depois que ele termina bem.
+  migrate:
+    image: ghcr.io/matheusmachadooliveira/app-strike-migrate:${IMAGE_TAG:-latest}
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-strike}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-strike}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *imagem-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-strike}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-strike}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "3000"
+
+  # Tarefas diárias do vercel.json (cupons, produtos, pedidos, limpeza de tentativas).
+  agendador:
+    <<: *imagem-app
+    restart: unless-stopped
+    command: ["node", "scripts/agendador.mjs"]
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?defina CRON_SECRET no .env}
+      APP_INTERNAL_URL: http://app:3000
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # HTTPS automático (Let's Encrypt) na frente do app.
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Backup diário do banco (pg_dump), guardado 14 dias no volume "backups".
+  backup:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-strike}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-strike}
+      BACKUP_DIAS: ${BACKUP_DIAS:-14}
+      BACKUP_HORA_UTC: ${BACKUP_HORA_UTC:-5}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
+  backups:

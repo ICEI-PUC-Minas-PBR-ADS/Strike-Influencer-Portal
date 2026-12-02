@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { prisma } from "@/lib/prisma";
 import { ehRoboOuPrevia } from "@/lib/links/robos";
 
@@ -31,7 +32,7 @@ export async function GET(
   });
 
   if (!utmLink) {
-    return NextResponse.redirect(new URL("/", request.url), 302);
+    return redirecionar("/", 302);
   }
 
   const userAgent = request.headers.get("user-agent");

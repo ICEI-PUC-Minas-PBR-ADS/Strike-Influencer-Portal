@@ -24,6 +24,13 @@ const ROTULO_STATUS: Record<InfluencerStatus, string> = {
   PENDING: "Pendente",
 };
 
+/** Cor do chip de cada situação (ver .chip em globals.css). */
+const CHIP_STATUS: Record<InfluencerStatus, string> = {
+  ACTIVE: "chip-ok",
+  INACTIVE: "chip-neutro",
+  PENDING: "chip-pendente",
+};
+
 /** Aba "Influenciadores" do menu Usuários: lista completa com filtro por status e ações. */
 export default async function UsersInfluencersPage({
   searchParams,
@@ -51,7 +58,7 @@ export default async function UsersInfluencersPage({
         <AdminNav active="/admin/users" counts={navCounts} sessao={sessao} />
       </TopBar>
 
-      <div id="main-content" className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
+      <div id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <h1 className="mb-4 text-lg font-bold">Usuários</h1>
         <UsersTabs active="/admin/users" sessao={sessao} pendentes={navCounts.pendingInfluencers} />
 
@@ -62,8 +69,8 @@ export default async function UsersInfluencersPage({
               href={f.valor === "todos" ? "/admin/users" : `/admin/users?status=${f.valor}`}
               className={
                 f.valor === filtro
-                  ? "rounded-md bg-strike-black px-3 py-1.5 font-semibold text-strike-white"
-                  : "rounded-md border border-strike-border px-3 py-1.5 text-strike-muted hover:text-strike-black"
+                  ? "rounded-full bg-strike-black px-3.5 py-1.5 font-bold uppercase tracking-[0.06em] text-strike-white"
+                  : "rounded-full border-[1.5px] border-strike-border bg-strike-white px-3.5 py-1.5 font-bold uppercase tracking-[0.06em] text-strike-muted hover:border-strike-black hover:text-strike-black"
               }
             >
               {f.rotulo}
@@ -94,14 +101,16 @@ export default async function UsersInfluencersPage({
                     <td className="px-3 py-3 font-semibold">{inf.name}</td>
                     <td className="px-3 py-3 text-strike-muted">{inf.email}</td>
                     <td className="px-3 py-3">{inf.coupon?.code ?? "—"}</td>
-                    <td className="px-3 py-3">{ROTULO_STATUS[inf.status]}</td>
+                    <td className="px-3 py-3">
+                    <span className={`chip ${CHIP_STATUS[inf.status]}`}>{ROTULO_STATUS[inf.status]}</span>
+                  </td>
                     <td className="px-3 py-3 text-strike-muted">{formatDateBR(inf.createdAt)}</td>
                     <td className="px-3 py-3">
                       {inf.status === "PENDING" ? (
                         podeEditar && (
                           <Link
                             href={`/admin/influencers/${inf.id}/approve`}
-                            className="text-xs font-semibold underline"
+                            className="inline-flex min-h-9 items-center rounded-md bg-strike-yellow px-3 text-xs font-bold uppercase tracking-wide text-strike-night hover:brightness-95"
                           >
                             Aprovar
                           </Link>
@@ -111,7 +120,7 @@ export default async function UsersInfluencersPage({
                           {podeEditar && (
                             <Link
                               href={`/admin/influencers/${inf.id}/edit`}
-                              className="text-xs font-semibold underline"
+                              className="text-xs font-bold uppercase underline decoration-strike-yellow decoration-2 underline-offset-4"
                             >
                               Editar
                             </Link>

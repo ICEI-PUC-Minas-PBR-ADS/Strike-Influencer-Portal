@@ -18,7 +18,11 @@ export default async function InfluencerLinksPage({
   return (
     <>
       <div className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
-        <h1 className="mb-6 text-2xl font-bold">Seus links de produtos</h1>
+        <h1 className="mb-2 text-2xl font-bold">Seus links de produtos</h1>
+        <p className="mb-6 max-w-2xl text-sm text-strike-muted">
+          Escolha um produto e gere um link só seu para a bio, os stories ou o direct. Cada clique aparece aqui. A venda
+          conta pelo seu cupom, então lembre quem clicar de usar o cupom na compra.
+        </p>
 
         <form
           method="POST"
@@ -80,7 +84,7 @@ export default async function InfluencerLinksPage({
               {links.length === 0 && (
                 <tr>
                   <td colSpan={3} className="px-4 py-8 text-center text-strike-muted">
-                    Nenhum link criado ainda.
+                    Nenhum link ainda. Escolha um produto acima e toque em Gerar link.
                   </td>
                 </tr>
               )}
@@ -121,7 +125,7 @@ export default async function InfluencerLinksPage({
           })}
           {links.length === 0 && (
             <div className="rounded-lg border border-strike-border bg-strike-white p-6 text-center text-strike-muted">
-              Nenhum link criado ainda.
+              Nenhum link ainda. Escolha um produto acima e toque em Gerar link.
             </div>
           )}
         </div>

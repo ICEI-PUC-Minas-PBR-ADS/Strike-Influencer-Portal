@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { z } from "zod";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
@@ -8,7 +9,7 @@ import { EmailAdminSchema, NomeAdminSchema } from "@/lib/auth/adminUsers";
 const PerfilSchema = z.object({ name: NomeAdminSchema, email: EmailAdminSchema });
 
 function voltar(request: NextRequest, msg: string) {
-  return NextResponse.redirect(new URL(`/admin/users/profile?msg=${msg}`, request.url), 303);
+  return redirecionar(`/admin/users/profile?msg=${msg}`);
 }
 
 /** O próprio admin troca nome e e-mail. Qualquer nível. */

@@ -13,6 +13,9 @@ const CABECALHOS_DE_SEGURANCA = [
 ];
 
 const nextConfig: NextConfig = {
+  // No Docker o build gera a pasta .next/standalone (servidor Node enxuto, sem o
+  // node_modules inteiro). Na Vercel fica desligado: a plataforma tem o próprio formato.
+  output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   // Não anuncia a stack no cabeçalho X-Powered-By.
   poweredByHeader: false,
   async headers() {

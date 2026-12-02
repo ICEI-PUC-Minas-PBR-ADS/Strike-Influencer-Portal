@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 
@@ -9,5 +10,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   await prisma.shipment.deleteMany({ where: { id } });
 
-  return NextResponse.redirect(new URL("/admin/shipments?ok=envio-excluido", request.url), 303);
+  return redirecionar("/admin/shipments?ok=envio-excluido");
 }

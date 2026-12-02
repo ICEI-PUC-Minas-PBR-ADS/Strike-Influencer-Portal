@@ -28,9 +28,8 @@ describe("erros tipados (AR-03)", () => {
       (codigo) => `/admin/influencers/abc/approve?error=${codigo}`,
     );
     expect(resposta.status).toBe(303);
-    expect(resposta.headers.get("location")).toBe(
-      "http://localhost:3000/admin/influencers/abc/approve?error=coupon_taken",
-    );
+    // Relativo: funciona igual na Vercel, no contêiner e atrás de proxy.
+    expect(resposta.headers.get("location")).toBe("/admin/influencers/abc/approve?error=coupon_taken");
   });
 
   it("sem redirecionador, AppError vira JSON com o status do erro", async () => {

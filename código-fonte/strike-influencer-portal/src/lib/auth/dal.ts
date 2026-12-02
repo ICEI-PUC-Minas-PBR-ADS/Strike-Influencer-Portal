@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { prisma } from "@/lib/prisma";
 import {
   deleteInfluencerSession,
@@ -69,7 +70,7 @@ export async function verificarAcessoDaRota(
     return { resposta: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   }
   if (!temNivel(sessao.role, minimo)) {
-    return { resposta: NextResponse.redirect(new URL(CAMINHO_SEM_PERMISSAO, request.url), 303) };
+    return { resposta: redirecionar(CAMINHO_SEM_PERMISSAO) };
   }
   return { sessao };
 }

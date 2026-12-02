@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { parseDateKeyBrazil } from "@/lib/dates/dateRanges";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
   const parsed = parseShipmentForm(await request.formData());
 
   if (!parsed) {
-    return NextResponse.redirect(new URL("/admin/shipments/new?error=invalid", request.url), 303);
+    return redirecionar("/admin/shipments/new?error=invalid");
   }
 
   const { influencerId, collectionId, newCollectionName, shippedAt, shippingFee, note } = parsed.fields;
@@ -26,5 +27,5 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  return NextResponse.redirect(new URL("/admin/shipments?ok=envio-criado", request.url), 303);
+  return redirecionar("/admin/shipments?ok=envio-criado");
 }

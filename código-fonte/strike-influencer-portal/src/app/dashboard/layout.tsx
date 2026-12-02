@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { DashboardTopBar } from "@/components/layout/DashboardTopBar";
 import { Toast } from "@/components/shared/Toast";
+import { conteudoDoInfluenciadorAtivo } from "@/lib/content/feature";
 
 /**
  * Layout do painel do influenciador: concentra a navegação superior, antes
@@ -12,7 +13,7 @@ import { Toast } from "@/components/shared/Toast";
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <DashboardTopBar />
+      <DashboardTopBar conteudoAtivo={conteudoDoInfluenciadorAtivo()} />
       <main id="main-content" className="contents">
         {children}
       </main>

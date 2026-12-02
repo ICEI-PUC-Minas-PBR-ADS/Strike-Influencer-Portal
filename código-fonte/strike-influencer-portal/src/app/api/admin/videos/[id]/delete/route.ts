@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { prisma } from "@/lib/prisma";
 
@@ -12,5 +13,5 @@ export async function POST(
 
   await prisma.tutorialVideo.deleteMany({ where: { id } });
 
-  return NextResponse.redirect(new URL("/admin/videos?ok=video-removido", request.url), 303);
+  return redirecionar("/admin/videos?ok=video-removido");
 }

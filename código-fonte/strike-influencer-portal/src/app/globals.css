@@ -8,11 +8,33 @@
 :root {
   --strike-bg: #f0f0f0;
   --strike-black: #1a1a1a;
-  --strike-yellow: #f0c417;
+  --strike-yellow: #e89400; /* âmbar "Carga", do post Drop Gym (novo visual) */
   --strike-white: #ffffff;
-  --strike-border: #dcdcdc;
-  --strike-muted: #666666; /* era #7b7b7b; escurecido p/ contraste >= 4,5:1 sobre #f0f0f0 (FE-02) */
+  --strike-night: #0f0f0f;
+  --strike-bone: #e9e4d4;
+  --strike-border: #deddd8;
+  --strike-muted: #5e5e5e; /* era #7b7b7b; escurecido p/ contraste >= 4,5:1 sobre #f0f0f0 (FE-02) */
   --strike-danger: #c2410c;
+
+  /*
+   * Gráficos (components/charts). Um sistema só, para todas as telas:
+   * - Fundo claro: a série que importa em tinta preta; o contexto (períodos
+   *   anteriores, outra série de comparação) em cinza.
+   * - Fundo preto (os painéis de destaque): a série que importa no amarelo da
+   *   marca, que no preto tem contraste alto; o contexto em cinza escuro.
+   * Grade e eixos são linhas finas, um passo fora do fundo. Texto nunca usa a
+   * cor da série: valores e rótulos ficam nas cores de texto.
+   */
+  --chart-ink: #1a1a1a;
+  --chart-context: #b5b5b5;
+  --chart-context-hover: #8a8a8a;
+  --chart-grid: #e6e6e6;
+  --chart-dark-surface: #0f0f0f;
+  --chart-dark-accent: #e89400;
+  --chart-dark-context: #5c5c5c;
+  --chart-dark-context-hover: #7a7a7a;
+  --chart-dark-grid: #303030;
+  --chart-dark-text: #a8a8a8;
 }
 
 @theme inline {
@@ -20,9 +42,18 @@
   --color-strike-black: var(--strike-black);
   --color-strike-yellow: var(--strike-yellow);
   --color-strike-white: var(--strike-white);
+  --color-strike-night: var(--strike-night);
+  --color-strike-bone: var(--strike-bone);
   --color-strike-border: var(--strike-border);
   --color-strike-muted: var(--strike-muted);
   --color-strike-danger: var(--strike-danger);
+  --color-chart-ink: var(--chart-ink);
+  --color-chart-context: var(--chart-context);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-dark-accent: var(--chart-dark-accent);
+  --color-chart-dark-context: var(--chart-dark-context);
+  --color-chart-dark-grid: var(--chart-dark-grid);
+  --color-chart-dark-text: var(--chart-dark-text);
   --font-sans: var(--font-helvetica-now);
 }
 
@@ -64,4 +95,304 @@
   z-index: 1;
   background: var(--strike-white);
   box-shadow: 2px 0 0 var(--strike-border);
+}
+
+/*
+ * Novo visual — "esportivo de impacto" (out/2026).
+ * Títulos em caixa alta e peso 800, cabeçalho de tabela escuro e números
+ * alinhados. Estas regras ficam FORA de @layer de propósito: assim valem
+ * sobre as classes utilitárias das páginas sem precisar editar cada uma.
+ */
+#main-content h1 {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+  font-size: clamp(1.75rem, 4vw, 3.25rem);
+}
+#main-content h2 {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+}
+#main-content thead th {
+  background: var(--strike-black);
+  color: var(--strike-bone);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* A Helvetica Now Display dá largura fixa também ao ponto e à vírgula quando
+ * os algarismos são tabulares ("R$ 1 . 0 8 7 , 1 0" e e-mails espaçados).
+ * Valores e tabelas usam os algarismos normais da fonte; fora de @layer para
+ * valer sobre a classe utilitária tabular-nums dos componentes. */
+#main-content td,
+#main-content .tabular,
+#main-content .tabular-nums {
+  font-variant-numeric: normal;
+}
+
+/* Bloco de destaque (painel escuro do Panorama e do painel do influenciador):
+ * fundo "noite" com uma textura de grão bem leve, como as fotos da marca. */
+#main-content .rounded-xl.bg-strike-black {
+  background-color: var(--strike-night);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* Barra do topo: as ações da página viram botões (principal em âmbar,
+ * secundária com contorno) e, no computador, o menu desce para a segunda
+ * linha. O TopBar marca o grupo de ações e menu com .topbar-acoes. */
+.topbar-acoes {
+  display: contents;
+}
+.topbar-acoes > a,
+.topbar-acoes > form > button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border-radius: 6px;
+  padding: 0 1rem;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.topbar-acoes > a {
+  background: var(--strike-yellow);
+  color: var(--strike-night);
+}
+.topbar-acoes > a:hover {
+  filter: brightness(1.08);
+}
+.topbar-acoes > form > button {
+  border: 1.5px solid rgb(255 255 255 / 0.35);
+  background: transparent;
+  color: var(--strike-white);
+}
+.topbar-acoes > form > button:hover {
+  border-color: var(--strike-white);
+}
+@media (min-width: 48rem) {
+  .topbar-acoes > nav {
+    order: 10;
+    flex-basis: 100%;
+    /* Sem isto o menu empurra a página para o lado em telas médias: ele
+     * passa a rolar dentro da própria linha. */
+    min-width: 0;
+    max-width: 100%;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    padding-top: 0.75rem;
+  }
+}
+
+/* Chips de status: fundo claro, texto escuro e uma bolinha na cor do estado. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.chip::before {
+  content: "";
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+.chip-ok {
+  background: #e3f4ea;
+  color: #00662a;
+}
+.chip-ok::before {
+  background: #00a341;
+}
+.chip-pendente {
+  background: #fcefd6;
+  color: #7a4a00;
+}
+.chip-pendente::before {
+  background: #e89400;
+}
+.chip-alerta {
+  background: #fde7e7;
+  color: #b3261e;
+}
+.chip-alerta::before {
+  background: #f83a3a;
+}
+.chip-neutro {
+  background: #ecebe6;
+  color: #4a4a4a;
+}
+.chip-neutro::before {
+  background: #8a8a8a;
+}
+
+/* Botões segmentados (ex.: período em Análises): rádios com cara de botão,
+ * o escolhido em preto. Rola para o lado no celular em vez de quebrar. */
+.segmentado {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1.5px solid var(--strike-black);
+  border-radius: 6px;
+}
+.segmentado label {
+  position: relative;
+  flex: none;
+}
+.segmentado span {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 0.875rem;
+  background: var(--strike-white);
+  color: var(--strike-black);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.segmentado label + label span {
+  border-left: 1.5px solid var(--strike-black);
+}
+.segmentado input:checked + span {
+  background: var(--strike-black);
+  color: var(--strike-white);
+}
+.segmentado input:focus-visible + span {
+  outline: 2px solid var(--strike-yellow);
+  outline-offset: -4px;
+}
+
+/* Formulário dentro do bloco escuro (ex.: Meta padrão em Metas): rótulos em
+ * osso, campos escuros com borda clara e textos de apoio legíveis no preto. */
+.meta-destaque label {
+  color: var(--strike-bone);
+}
+.meta-destaque input,
+.meta-destaque select {
+  border-color: rgb(255 255 255 / 0.3);
+  background: #1a1a1a;
+  color: var(--strike-white);
+}
+.meta-destaque input::placeholder {
+  color: rgb(255 255 255 / 0.45);
+}
+.meta-destaque input:focus,
+.meta-destaque select:focus {
+  border-color: var(--strike-yellow);
+}
+.meta-destaque .text-strike-muted {
+  color: rgb(255 255 255 / 0.65);
+}
+
+/* Ação secundária na barra do topo (link com contorno ao lado do botão âmbar). */
+.topbar-acoes > a.topbar-secundaria {
+  border: 1.5px solid rgb(255 255 255 / 0.35);
+  background: transparent;
+  color: var(--strike-white);
+}
+.topbar-acoes > a.topbar-secundaria:hover {
+  border-color: var(--strike-white);
+  filter: none;
+}
+
+/* Relatório em PDF (Análises → "Exportar PDF"): a página vira um relatório
+ * limpo na impressão do navegador, onde "Salvar como PDF" gera o arquivo.
+ * Some a barra do topo, filtros e botões; cores escuras e chips são mantidos. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  header.bg-strike-night,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+  #main-content {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  #main-content * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #main-content .rounded-\[10px\],
+  #main-content section,
+  #main-content tr {
+    break-inside: avoid;
+  }
+  #main-content .overflow-x-auto {
+    overflow: visible !important;
+  }
+}
+
+/*
+ * Conquistas — barra de carga (components/merito). O único movimento da tela:
+ * ao abrir, as anilhas entram na barra uma a uma, do colar para a ponta (cada
+ * lado vindo de fora), e a barra do nível enche. Com "reduzir movimento"
+ * ligado, tudo já aparece no lugar.
+ */
+.anilha {
+  animation: anilha-entra 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+}
+.anilha-dir {
+  --de: 56px;
+}
+.anilha-esq {
+  --de: -56px;
+}
+@keyframes anilha-entra {
+  from {
+    opacity: 0;
+    transform: translateX(var(--de));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.progresso-carga {
+  transform-origin: left center;
+  animation: progresso-enche 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms both;
+}
+@keyframes progresso-enche {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* Anilha clicável (abre a publicação): contorno no foco do teclado, já que
+ * o anel padrão não acompanha um retângulo de SVG em todos os navegadores. */
+.anilha-link {
+  cursor: pointer;
+}
+.anilha-link:focus-visible {
+  outline: none;
+}
+.anilha-link:focus-visible rect,
+.anilha-link:hover rect {
+  stroke: var(--strike-bone);
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anilha,
+  .progresso-carga {
+    animation: none;
+  }
 }

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 import { verificarAcessoDaRota } from "@/lib/auth/dal";
 import { mapErrorToResponse } from "@/lib/errors";
 import { resolveReturnTo } from "@/lib/auth/returnTo";
@@ -18,10 +19,7 @@ export async function POST(
 
   try {
     const aviso = await alternarStatusInfluenciador({ id, sessao: acesso.sessao });
-    return NextResponse.redirect(
-      new URL(aviso ? comAviso(returnTo, aviso) : returnTo, request.url),
-      303,
-    );
+    return redirecionar(aviso ? comAviso(returnTo, aviso) : returnTo);
   } catch (erro) {
     return mapErrorToResponse(erro, request);
   }

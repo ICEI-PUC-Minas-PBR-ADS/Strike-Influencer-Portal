@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { redirecionar } from "@/lib/shared/redirecionar";
 
 /**
  * Erros tipados do domínio (AR-03). Os serviços LANÇAM estes erros; as rotas
@@ -47,18 +48,18 @@ export class IntegrationError extends AppError {
 
 /**
  * Tradução única de erro → resposta HTTP, usada pelas rotas (AR-03).
- * Com `redirecionar`, um AppError vira 303 para a URL construída a partir do
+ * Com `destinoDoErro`, um AppError vira 303 para a URL construída a partir do
  * código (o padrão das telas com formulário); sem, vira JSON com o status do
  * erro. Erro desconhecido NUNCA vaza detalhe: loga e responde 500 genérico.
  */
 export function mapErrorToResponse(
   erro: unknown,
   request: NextRequest,
-  redirecionar?: (codigo: string) => string,
+  destinoDoErro?: (codigo: string) => string,
 ): NextResponse {
   if (erro instanceof AppError) {
-    if (redirecionar) {
-      return NextResponse.redirect(new URL(redirecionar(erro.codigo), request.url), 303);
+    if (destinoDoErro) {
+      return redirecionar(destinoDoErro(erro.codigo));
     }
     return NextResponse.json({ error: erro.codigo }, { status: erro.status });
   }

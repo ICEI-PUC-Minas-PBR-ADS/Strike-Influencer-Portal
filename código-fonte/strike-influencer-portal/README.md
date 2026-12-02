@@ -3,8 +3,8 @@
 Portal para os influenciadores da Strike acompanharem as vendas geradas pelos seus cupons, os links
 curtos com UTM por produto e os cliques, e registrarem o conteúdo que publicaram. Para a equipe da
 Strike, um painel administrativo com envios de produtos, retorno de cada envio, conferência de
-conteúdos, comissões e análises. Os dados vêm do Shopify (catálogo) e da Yampi (checkout, pedidos
-e cupons).
+conteúdos, comissões e análises. Os dados vêm do Shopify (catálogo) e dos checkouts Yampi e Bestfy
+(pedidos e cupons).
 
 O arquivo `ESTADO.md` diz onde o projeto está e o que falta. Este README cobre a instalação, a
 configuração e o funcionamento.
@@ -120,16 +120,31 @@ Os apps personalizados agora são criados no [Dev Dashboard](https://dev.shopify
   `/admin/login`, e-mail escolhido + esta senha criam o dono. Depois disso a variável não é mais lida.
 - `APP_BASE_URL`: URL pública, usada nos links curtos e nos links de login.
 
+## Produção em contêineres (VPS)
+
+A aplicação inteira roda em Docker: `Dockerfile` (app em modo standalone e imagem de migrações) e
+`deploy/docker-compose.yml` com Postgres, migrações, app, agendador das tarefas diárias, backup
+diário e Caddy com HTTPS automático. O workflow **Contêiner** testa a pilha inteira com a suíte
+E2E, publica as imagens no `ghcr.io` e atualiza a VPS a cada merge na `main`. Passo a passo,
+operação e restauração de backup: `docs/PRODUCAO-DOCKER.md`.
+
 ## Publicação na Vercel
 
-O portal está publicado em **https://strike-influencer-portal-eosin.vercel.app** (projeto
-`strike-influencer-portal` na conta Vercel do Ronaldo, plano Hobby, banco Neon `strike-db` criado
-pelo marketplace da Vercel). Para reproduzir a publicação do zero:
+> **Produção na Vercel com dados reais:** `docs/PRODUCAO-VERCEL.md` (plano Pro, banco em São
+> Paulo, segredos novos). O texto abaixo descreve o ambiente de testes.
+
+Desde 09/10/2026 o repositório oficial é o **APP-STRIKE-** (conta do Matheus, privado), publicado
+na Vercel do Matheus com o banco Neon `app-strike-testes` (organização do Matheus, região
+us-east-1). Nada da publicação anterior (`strike-influencer-portal-eosin.vercel.app`, na conta do
+Ronaldo) é reaproveitado: segredos e banco são novos. Só quem é membro do projeto na Vercel
+consegue publicar em produção no plano Hobby: os merges na `main` devem ser feitos pelo dono.
+Para reproduzir a publicação do zero:
 
 1. Na Vercel, **Add New Project** e importe o repositório do GitHub. O framework Next.js é detectado.
-2. O comando de build já está em `vercel.json`: `npx prisma migrate deploy && npm run build`. O
-   `postinstall` roda `prisma generate`. Se uma migração falhar, o deploy falha: é o comportamento
-   desejado.
+2. O comando de build já está em `vercel.json`: `bash scripts/vercel-build.sh`, que aplica as
+   migrações **só em produção** (ou em preview com banco próprio, com `MIGRAR_EM_PREVIEW=true`) e
+   depois roda `npm run build`. O `postinstall` roda `prisma generate`. Se uma migração falhar, o
+   deploy falha: é o comportamento desejado.
 3. Banco: **Integrations > Neon > Install** (ou `vercel integration add neon`). A integração
    cadastra sozinha `DATABASE_URL` (pooled) e `DATABASE_URL_UNPOOLED` (direta), e o
    `prisma.config.ts` usa a direta nas migrações.
@@ -169,7 +184,8 @@ no topo do admin. Serve para apresentar e testar o portal sem as contas das inte
 - **Carregar dados de demonstração** (botão no topo do admin): apaga o banco inteiro e recria um
   cenário fictício com datas relativas a hoje: 4 influenciadores com cupom (Ana, Bruno, Carla e
   Diego, este inativo) mais uma inscrição pendente (Eduarda), 6 produtos, 49 pedidos nos últimos
-  90 dias, 4 envios com ROI, links curtos com cliques, 7 conteúdos e 3 vídeos tutoriais. Todos os
+  90 dias, 4 envios com ROI, links curtos com cliques, 7 conteúdos, 3 vídeos tutoriais, metas
+  (padrão e um ajuste da Ana) e 7 candidatos na prospecção. Todos os
   influenciadores entram com a senha `demo12345`. Pode ser repetido à vontade: o resultado é sempre
   o mesmo. A lógica está em `src/lib/demoSeed.ts` e a rota em `/api/admin/demo-seed`.
 
@@ -178,6 +194,15 @@ mudar código. A lógica está em `src/lib/demoMode.ts`.
 
 ## Sincronização de dados
 
+- **Pedidos da Bestfy** (checkout novo): em tempo real pelo webhook `/api/webhooks/bestfy/<token>`
+  (`BESTFY_WEBHOOK_TOKEN`). Cada aviso fica em `BestfyEvento` sem os dados pessoais do cliente e
+  vira pedido em `Order` (id com prefixo `bestfy:`), pela mesma gravação dos pedidos da Yampi.
+  O cupom vem só pelo código (`coupon.code`), comparado sem diferenciar maiúsculas e acentos.
+  Só pagamento confirmado (PAID) conta como venda; estorno e chargeback saem da comissão, como
+  na Yampi. O aviso não traz frete: o total gravado é produtos menos descontos, e a comissão
+  continua saindo do valor dos produtos. Mapeamento dos status em `src/lib/orders/orderStatus.ts`,
+  tradução do aviso em `src/lib/bestfy/mapAviso.ts`. A Bestfy não reenvia avisos: falha ao
+  gravar o pedido fica no campo `erro` do aviso, para reprocessar.
 - **Pedidos**: em tempo real pelo webhook da Yampi. O histórico anterior ao mapeamento do cupom
   entra pelo backfill.
 - **Backfill de pedidos** (`src/lib/yampi/backfillOrders.ts`): percorre todos os pedidos da Yampi e
@@ -219,22 +244,64 @@ sempre sobra um dono.
 - **Influenciadores** (página inicial): lista com cupom, pedidos, vendas e comissão do mês;
   marcar comissão como paga. **+ Novo influenciador** escolhe um cupom da Yampi ainda não mapeado
   (lista buscada ao vivo na API) e já faz o backfill dos pedidos daquele cupom.
+- **Comissão por influenciador**: a comissão é um percentual do valor dos produtos (sem frete), 5%
+  por padrão. Em **Detalhes** do influenciador, o cartão **Comissão** deixa gestor ou dono definir
+  outra taxa (de 0 a 100%, até duas casas). A taxa vale a partir do mês atual e os meses anteriores
+  mantêm a que tinham, como nas metas: comissão já paga não muda. A lista mostra a taxa ao lado da
+  comissão quando ela não é a padrão, e o painel do influenciador mostra a taxa dele. Cada mudança
+  fica no histórico de ações. Regras em `src/lib/influencers/commission.ts`.
 - **Usuários**: menu com quatro abas.
   - *Influenciadores*: todos, com filtro por status (ativos, inativos, pendentes), editar,
     ativar/desativar e aprovar.
   - *Cadastros pendentes*: os cadastros feitos pelo formulário público `/inscricao`, para aprovar
     ou recusar. O fluxo público continua o mesmo: o influenciador se inscreve, a equipe aprova.
+    Na aprovação, o padrão é o **cupom da Bestfy**: crie o cupom na Bestfy e digite o mesmo
+    código (com tipo e valor do desconto); vendas da Bestfy que já chegaram com esse código são
+    ligadas ao cupom novo. Escolher um cupom da Yampi continua possível, e a tela não quebra se a
+    Yampi estiver fora do ar. O código não pode repetir o de outro influenciador, nem com outra
+    grafia (maiúsculas e acentos são ignorados).
   - *Administradores* (só o dono): lista, novo administrador, mudar nível, ativar/desativar,
     redefinir senha, e o **histórico de ações** (quem aprovou, desativou, criou admin...).
   - *Meu perfil*: nome, e-mail e troca de senha (com a atual). Trocar a senha encerra as outras
     sessões da pessoa.
-- **Análises**: indicadores do programa por semana, mês, trimestre, semestre ou ano, com variação
-  contra o período anterior, gráfico de tendência, rankings e tabela completa por influenciador.
-  O ROI é a receita dividida pelo custo dos envios do período.
+- **Análises**: indicadores do programa por semana, mês, trimestre, semestre ou ano. Período em
+  andamento é comparado com o **mesmo ponto** do período anterior (dia 9 contra dia 9), não com o
+  período inteiro. A tela mostra os números principais com a variação, a tendência de vendas,
+  **pontos de atenção** (ativos sem venda, envios sem retorno, quedas fortes, estornos, conteúdos e
+  contatos pendentes, concentração das vendas), a pontuação geral com o peso de cada medida, os
+  rankings, o gráfico "as vendas pagaram os envios?" e a tabela completa com a variação de cada
+  influenciador, que pode ser **exportada em CSV** para o Excel.
+  O ROI é a receita dividida pelo custo dos envios do período. A **pontuação geral** (0 a 100)
+  compara os influenciadores no período: receita 30%, ROI 25%, conteúdo 20%, pedidos 15% e
+  conversão 10% (cada medida vai de 0, o menor do período, a 100, o maior; sem ROI ou sem
+  cliques, o peso daquela medida é redistribuído entre as outras). **Conteúdo** soma pontos por
+  tipo — reel 3, post 2, story 1 — e só conta o que a equipe **conferiu**, pela data de
+  publicação. Pesos em `src/lib/analytics/score.ts`, pontos em `src/lib/analytics/contentPoints.ts`.
+- **Metas**: meta mensal de **vendas (R$)** e de **conteúdos conferidos**. Há uma meta padrão para
+  todos e um ajuste opcional por influenciador (vazio = segue a padrão; 0 = sem meta para ele).
+  Cada mudança vale a partir do mês atual: os meses anteriores mantêm a meta que tinham. A tela
+  mostra, por mês, a barra de progresso de cada influenciador e a situação ("meta batida", "no
+  ritmo", "abaixo do ritmo", "não batida"); o ritmo compara com a parte da meta proporcional aos
+  dias já passados. O influenciador vê a própria meta no painel. É só acompanhamento: a comissão
+  não muda. Regras em `src/lib/goals/goals.ts`.
+- **Prospecção**: funil de candidatos a influenciador (Identificado → Em contato → Negociando →
+  Fechado ou Descartado), com @, rede, seguidores, engajamento, nicho, cidade, aderência à marca
+  (1 a 5), responsável, observações e próximo contato (vencidos em destaque e no contador do menu).
+  Análise: quantidade por etapa, taxa de fechamento, tempo médio até fechar, candidatos por porte
+  (nano a mega), interações estimadas por post (seguidores × engajamento), um **potencial** de 0 a
+  100 que compara os candidatos em aberto (engajamento 35%, interações 35%, aderência 30%) e as
+  vendas no mês dos influenciadores que vieram da prospecção. Um candidato fechado vira
+  influenciador pelo botão "Cadastrar como influenciador" (nome e e-mail já preenchidos) e fica
+  ligado ao cadastro. Os números são preenchidos pela equipe a partir do perfil público; guardar só
+  dados públicos e contato profissional (LGPD). Regras em `src/lib/prospects/prospects.ts`.
 - **Envios**: o que foi enviado a cada influenciador, quando e a que custo (frete + itens). Cada
   envio pode ter uma coleção (etiqueta interna, ex.: "Drop de Verão"). O custo por item é
   preenchido a partir do Shopify quando disponível e sempre pode ser editado.
-- **Conteúdos**: conteúdos registrados pelos próprios influenciadores, para conferir.
+- **Conteúdos**: conteúdos publicados pelos influenciadores. **+ Registrar conteúdo** lança um
+  conteúdo em nome do influenciador, já conferido (é o caminho enquanto o registro pelo influenciador
+  está oculto). Gestor ou administrador pode **editar** cada um (tipo, rede, data, link, modelo, envio, observação) e
+  usar "Salvar e marcar conferido" para corrigir e liberar para a pontuação de uma vez. Conferir,
+  desfazer, editar e excluir ficam no histórico de ações. Quem é só leitura vê a lista sem as ações.
 - **Vídeos**: tutoriais exibidos no painel do influenciador.
 
 ### Retorno por envio
@@ -260,15 +327,28 @@ Entrada em `/login` por link mágico (validade de 15 minutos, uso único) ou por
 influenciador cadastrou uma. Tudo é filtrado no servidor pelo influenciador da sessão
 (`verifyInfluencerSession()`).
 
-- **Painel**: comissão do mês, vendas por período, tabela de pedidos e histórico de pagamentos.
+- **Painel**: faixa âmbar com a carga de conteúdo do mês (ver Conquistas), comissão do mês, meta do
+  mês (quando houver), vendas por período, tabela de pedidos e histórico de pagamentos. Quem acabou de
+  entrar (sem clique, venda nem conteúdo) vê um passo a passo "Comece por aqui" no topo.
+- **Conquistas** (`/dashboard/conquistas`): o que o conteúdo rende, para o influenciador seguir
+  postando. Cada conteúdo **conferido** vira uma anilha numa barra de academia (reel 3 pts, post 2,
+  story 1; vazada = aguardando conferência), com nível do mês, frequência (semanas seguidas com
+  conteúdo), recorde pessoal e o caminho mais curto até o próximo nível. Abaixo: o acumulado de 12
+  meses (conteúdos e pontos, peças recebidas, comissões pagas), a linha do tempo com conteúdo, envio
+  de produtos e pagamento lado a lado (cada envio diz em quantos conteúdos virou) e a escada de
+  níveis. A carga zera todo dia 1. Nomes e faixas dos níveis, e um `beneficio` opcional por nível,
+  ficam em `src/lib/merito/regras.ts` (`NIVEIS`). Custos de envio nunca aparecem para o influenciador.
 - **Meus links**: gera um link curto por produto (`{APP_BASE_URL}/l/{slug}`). O acesso registra um
   clique e redireciona para a página do produto na Shopify com `utm_source` (código do cupom),
   `utm_medium=influencer` e `utm_campaign` (handle do produto).
-- **Conteúdos**: o influenciador registra cada post, story ou reel publicado, com rede, data, link,
-  envio relacionado (opcional, só entre os envios dele) e observação. O registro nasce "aguardando
-  conferência"; a equipe marca como conferido no admin. Enquanto não for conferido, o próprio
-  influenciador pode excluí-lo.
-- **Como usar**: vídeos tutoriais.
+- **Conteúdos** (**oculto por padrão** desde 16/10/2026): o influenciador registra cada post, story
+  ou reel publicado, com rede, data, link, envio relacionado (opcional, só entre os envios dele) e
+  observação. O registro nasce "aguardando conferência"; a equipe confere (e corrige, se preciso) no
+  admin, e só então o conteúdo conta na pontuação das Análises. Enquanto não for conferido, o próprio
+  influenciador pode excluí-lo. Oculto, o menu some, a tela e as rotas respondem 404 e a meta de
+  conteúdo sai do painel dele; nada é apagado. Para mostrar de novo: `INFLUENCER_CONTENT_ENABLED=true`
+  na Vercel e um novo deploy (`src/lib/content/feature.ts`).
+- **Como usar**: o portal em um minuto (uma frase por tela) e os vídeos tutoriais.
 - **Senha**: cadastrar ou trocar a senha de acesso.
 
 ## Estrutura do projeto

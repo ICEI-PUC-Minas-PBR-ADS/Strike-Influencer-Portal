@@ -15,9 +15,9 @@ https://strike-influencer-portal-eosin.vercel.app, implementa a maior parte do p
 
 - o envio passou a ser registrado no sistema, com itens, custos e frete, e o retorno de cada envio
   (vendas do cupom nos dias seguintes, pedidos e ROI) é calculado automaticamente;
-- o influenciador registra sozinho o conteúdo publicado (post, story ou reel), e a equipe confere
-  sem editar nada à mão, atendendo exatamente aos dois pedidos feitos pelo responsável na
-  entrevista;
+- o conteúdo publicado (post, story ou reel) fica registrado no portal e ligado ao envio que o
+  motivou; depois da validação, a Strike preferiu que a própria equipe faça esse registro, e o
+  influenciador acompanha o resultado na tela de conquistas;
 - a comissão é calculada pelo portal a partir dos pedidos da Yampi, com o mesmo critério em todas
   as telas, e o pagamento é registrado no próprio portal, eliminando a planilha paralela;
 - o influenciador acompanha as próprias vendas, comissão e links rastreáveis pelo celular;
@@ -25,7 +25,12 @@ https://strike-influencer-portal-eosin.vercel.app, implementa a maior parte do p
   responde à necessidade, apontada pelo professor, de medir as ações de cada influenciador
   considerando que cada um tem um público e um tempo de venda diferentes.
 
-O sistema foi construído com banco relacional de 17 tabelas, controle de acesso por nível, cuidados
+Na validação com a Strike, feita de forma remota, a solução foi considerada adequada e a loja
+pediu ajustes de regra de negócio, todos atendidos: metas mensais por influenciador, registro do
+conteúdo pela equipe, comissão combinada por influenciador e a entrada das vendas pelo meio de
+pagamento que a loja passou a usar (Bestfy).
+
+O sistema foi construído com banco relacional de 22 tabelas, controle de acesso por nível, cuidados
 de segurança e LGPD, testes automatizados e verificação automática a cada alteração.
 
 **Limitações.** Algumas partes do TO-BE ainda não foram implementadas: a geração de etiqueta e o

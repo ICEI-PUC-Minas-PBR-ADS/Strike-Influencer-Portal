@@ -30,6 +30,11 @@ dos conteúdos publicados, retorno do envio (vendas, pedidos, ROI) e observaçã
 | Retorno do envio | Desconhecido | Vendas do cupom em N dias após o envio, pedidos e ROI calculados |
 | Cobrança ao influenciador | Manual e tardia | Baseada nos conteúdos registrados e no prazo |
 
+**Ajuste após a validação.** O modelo acima é o que foi desenhado com a Strike. No uso do sistema,
+a loja preferiu que a equipe registre o conteúdo em nome do influenciador, já conferido; o
+influenciador acompanha os conteúdos conferidos, os envios e as comissões na tela de conquistas.
+O registro pelo próprio influenciador continua disponível no sistema e pode ser religado.
+
 ##### 3.3.1.2 Detalhamento das atividades do usuário (user tasks)
 
 **Registrar envio** (Time Strike — tela "Novo envio")

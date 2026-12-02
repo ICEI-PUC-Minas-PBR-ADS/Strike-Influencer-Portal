@@ -84,17 +84,21 @@ flowchart TD
     H --> LA["Login da equipe"]
     INS -->|cadastro pendente| P["Cadastros pendentes"]
 
-    LA --> AV["Visão geral"]
+    LA --> PAN["Panorama da equipe"]
+    PAN --> AV["Influenciadores"]
+    AV --> PERF["Perfil do influenciador<br/>(comissão, meta, atalhos)"]
+    PAN --> AM["Metas"]
+    PAN --> AP["Prospecção"]
     AV --> AU["Usuários: influenciadores,<br/>pendentes, administradores, perfil"]
     AV --> AE["Envios"] --> AED["Detalhe do envio<br/>(retorno e conteúdos)"]
-    AV --> AC["Conteúdos<br/>(conferência)"]
+    AV --> AC["Conteúdos<br/>(registro pela equipe e conferência)"]
     AV --> AA["Análises<br/>(vendas, ROI, pontuação)"]
     AV --> AVI["Vídeos tutoriais"]
     P -->|aprovar com cupom| AU
 
     L --> DV["Painel do influenciador"]
+    DV --> DQ["Conquistas"]
     DV --> DL["Meus links"]
-    DV --> DC["Meus conteúdos"]
     DV --> DVI["Vídeos"]
     DV --> DS["Segurança (senha)"]
 ```
@@ -244,6 +248,10 @@ erDiagram
     Influencer ||--o{ CommissionPayment : "recebe"
     Influencer ||--o{ LoginToken : "usa"
     AdminUser |o--o{ AdminAuditLog : "registra"
+    Influencer ||--o{ InfluencerGoal : "tem meta"
+    Influencer ||--o{ InfluencerCommissionRate : "tem taxa"
+    Influencer |o--o| Prospect : "veio de"
+    AdminUser |o--o{ Prospect : "acompanha"
 ```
 
 #### 4.3.2 Esquema Relacional
@@ -269,6 +277,16 @@ Chaves primárias em **negrito**, chaves estrangeiras em _itálico_.
 | AdminUser | **id**, name, email, passwordHash, role, active, sessionVersion, createdAt, updatedAt | email único; role por enumeração |
 | AdminAuditLog | **id**, _adminId_, adminName, action, target, details, createdAt | |
 | RateLimitBucket | **key**, count, resetAt | |
+| GoalDefault | **month**, revenueTarget, contentTarget, updatedAt | meta padrão do mês |
+| InfluencerGoal | **_influencerId_**, **month**, revenueTarget, contentTarget, updatedAt | chave composta (influencerId, month) |
+| InfluencerCommissionRate | **_influencerId_**, **month**, rateBasisPoints, updatedAt | chave composta (influencerId, month); taxa em pontos-base |
+| Prospect | **id**, name, handle, network, followers, engagementRate, niche, city, state, email, phone, source, fitScore, stage, stageChangedAt, _ownerId_, nextContactAt, note, _influencerId_, createdAt, updatedAt | único (network, handle); influencerId único; stage por enumeração |
+| BestfyEvento | **id**, recebidoEm, evento, transactionId, status, payload, transacao, erro | índices em transactionId e recebidoEm |
+
+As metas e as taxas de comissão valem a partir do mês em que são gravadas: a consulta usa a linha
+mais recente até o mês pedido, e os meses anteriores não são reescritos. Sem taxa própria, a
+comissão é de 5%. A tabela `BestfyEvento` guarda os avisos de venda recebidos do meio de pagamento,
+sem os dados pessoais do cliente; cada aviso de venda paga vira um pedido em `Order`.
 
 Exclusões em cascata: apagar um influenciador apaga cupom, links, cliques, envios, conteúdos e
 pagamentos dele. Conteúdos perdem o vínculo (ficam nulos) quando o envio ou o produto é apagado,

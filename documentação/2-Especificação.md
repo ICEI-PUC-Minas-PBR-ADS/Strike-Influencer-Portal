@@ -89,9 +89,18 @@ marca que está entregando o combinado.
 | RF-018 | Funcionar em modo demonstração, com dados fictícios, enquanto as credenciais da Yampi não forem cadastradas | MÉDIA |
 | RF-019 | Gerar etiqueta e rastreio do envio pela API da transportadora e notificar a entrega | BAIXA |
 | RF-020 | Incluir o cachê pago ao influenciador no cálculo do ROI | BAIXA |
+| RF-021 | Definir meta mensal de vendas e de conteúdos, com padrão geral e ajuste por influenciador, e mostrar o progresso | ALTA |
+| RF-022 | Permitir que a equipe registre o conteúdo em nome do influenciador, já conferido | ALTA |
+| RF-023 | Permitir uma taxa de comissão por influenciador, válida a partir do mês em que é definida | ALTA |
+| RF-024 | Receber as vendas do meio de pagamento Bestfy e transformá-las em pedidos ligados ao cupom, sem guardar dados pessoais do cliente | ALTA |
+| RF-025 | Mostrar à equipe um panorama do mês com o que precisa de atenção | MÉDIA |
+| RF-026 | Acompanhar candidatos a influenciador em um funil de prospecção | MÉDIA |
+| RF-027 | Mostrar ao influenciador a sua evolução de conteúdos conferidos, envios recebidos e comissões pagas | MÉDIA |
 
 Os requisitos RF-019 e RF-020 vieram do modelo TO-BE e ficaram para uma próxima etapa (ver
-[Conclusão](8-Conclusão.md)).
+[Conclusão](8-Conclusão.md)). Os requisitos RF-021 a RF-027 foram incluídos depois da validação
+da solução com a Strike. O RF-022 substituiu, no uso da loja, o registro feito pelo próprio
+influenciador (RF-007), que continua no sistema e pode ser religado por configuração.
 
 ### Requisitos não Funcionais
 

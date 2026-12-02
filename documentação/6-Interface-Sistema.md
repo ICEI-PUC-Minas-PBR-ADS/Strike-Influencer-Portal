@@ -23,11 +23,19 @@ repetidas bloqueiam o acesso por alguns minutos.
 
 ![Login da equipe](imagem/telas/04-login-equipe.png)
 
-**Visão geral do painel administrativo.** Primeira tela da equipe depois do login: lista dos
-influenciadores com cupom, pedidos, vendas e comissão do mês, status e situação do pagamento da
-comissão, com botões para ativar/desativar e marcar a comissão como paga.
+**Panorama da equipe.** Primeira tela da equipe depois do login: vendas do mês até agora
+comparadas com o mesmo ponto do mês anterior e com a meta somada, a lista "Precisa de você"
+(comissões sem pagamento, estornos, inscrições para aprovar, conteúdos para conferir,
+influenciadores sem conteúdo e contatos de prospecção), quem mais vendeu, a situação das metas e
+as vendas dos últimos seis meses.
 
-![Visão geral do painel administrativo](imagem/telas/10-admin-visao-geral.png)
+![Panorama da equipe](imagem/telas/16-admin-panorama.png)
+
+**Influenciadores.** Lista dos influenciadores com cupom, pedidos, vendas, comissão e carga de
+conteúdo do mês, status e situação do pagamento da comissão, com botões para ativar/desativar e
+marcar a comissão como paga.
+
+![Influenciadores](imagem/telas/10-admin-visao-geral.png)
 
 ## 6.2. Telas do processo 1 — Cadastro e acompanhamento de vendas do influenciador
 
@@ -51,13 +59,25 @@ busca, e cadastro direto pela equipe, sem passar pela inscrição pública.
 
 ![Novo influenciador](imagem/telas/14-admin-novo-influenciador.png)
 
+**Perfil do influenciador (equipe).** Resumo do influenciador com a carga de conteúdo do mês, o
+último conteúdo e o último envio, atalhos para registrar conteúdo, registrar envio e ajustar a
+meta, a comissão combinada com ele e os dados de cadastro.
+
+![Perfil do influenciador](imagem/telas/19-admin-perfil-influenciador.png)
+
+**Metas.** Meta mensal de vendas e de conteúdos conferidos, com um padrão geral e o ajuste por
+influenciador. A tela mostra o progresso de cada um e se está no ritmo para bater a meta.
+
+![Metas](imagem/telas/17-admin-metas.png)
+
 **Login do influenciador.** Entrada por senha ou por um link de acesso enviado ao e-mail.
 
 ![Login do influenciador](imagem/telas/03-login-influenciador.png)
 
-**Painel do influenciador.** Comissão do mês (5% sobre os produtos vendidos), vendas, pedidos,
-ticket médio, desconto concedido e cliques no período escolhido, lista de pedidos do cupom e
-histórico de pagamentos das comissões.
+**Painel do influenciador.** Carga de conteúdo do mês, comissão do mês (5% sobre os produtos
+vendidos, ou a taxa combinada com a Strike) com o gráfico dos últimos seis meses, a meta do mês,
+vendas, pedidos, ticket médio, desconto concedido e cliques no período escolhido, lista de pedidos
+do cupom e histórico de pagamentos das comissões.
 
 ![Painel do influenciador](imagem/telas/30-influenciador-painel.png)
 
@@ -65,6 +85,13 @@ histórico de pagamentos das comissões.
 de rastreamento (UTM), copia com um clique e acompanha os cliques de cada link.
 
 ![Meus links](imagem/telas/31-influenciador-links.png)
+
+**Conquistas.** O influenciador acompanha a própria evolução: cada conteúdo conferido pela equipe
+soma pontos na carga do mês (reel 3, post 2, story 1), com nível, frequência e recorde. A tela
+mostra também o acumulado dos últimos doze meses e uma linha do tempo com os conteúdos, os envios
+recebidos e as comissões pagas.
+
+![Conquistas](imagem/telas/35-influenciador-conquistas.png)
 
 **Vídeos e senha.** Vídeos tutoriais cadastrados pela equipe e troca de senha (que encerra as
 sessões abertas em outros aparelhos).
@@ -91,20 +118,22 @@ retorno e os conteúdos que o influenciador vinculou a este envio.
 
 ![Detalhe do envio](imagem/telas/22-admin-envio-detalhe.png)
 
-**Meus conteúdos (influenciador).** O influenciador registra o que publicou: tipo (post, story ou
-reel), rede, data, link, o envio que motivou a publicação e o produto que aparece. O conteúdo
-nasce "aguardando conferência".
+**Registro de conteúdo (equipe).** Depois da validação com a Strike, o registro do conteúdo
+passou a ser feito pela equipe, em nome do influenciador: tipo (post, story ou reel), rede, data,
+link, o envio que motivou a publicação e o produto que aparece. O conteúdo registrado pela equipe
+já entra como conferido.
 
-![Conteúdos do influenciador](imagem/telas/32-influenciador-conteudos.png)
+![Registro de conteúdo](imagem/telas/26-admin-registrar-conteudo.png)
 
-**Conferência de conteúdos (equipe).** A equipe vê os conteúdos registrados por todos os
-influenciadores e marca cada um como conferido, sem precisar editar nada à mão.
+**Conferência de conteúdos (equipe).** A equipe vê os conteúdos de todos os influenciadores e
+marca cada um como conferido. Só conteúdo conferido conta na pontuação, nas metas e na carga.
 
 ![Conferência de conteúdos](imagem/telas/23-admin-conteudos.png)
 
 **Análises.** Indicadores do programa no período (vendas, pedidos, ticket médio, comissão,
-investimento em envios, ROI), tendência de vendas e rankings por volume, pedidos, comissão, ROI e
-pontuação geral, além da tabela com todos os influenciadores.
+investimento em envios, ROI) com a variação em relação ao período anterior, pontos de atenção,
+rankings por vendas, pedidos, ROI, conteúdo conferido e pontuação geral, a tabela com todos os
+influenciadores e a exportação em planilha.
 
 ![Análises](imagem/telas/24-admin-analises.png)
 
@@ -119,6 +148,12 @@ Gestor ou Leitura); toda ação no painel fica registrada no histórico.
 
 ![Vídeos tutoriais](imagem/telas/25-admin-videos.png)
 
+**Prospecção.** Funil de candidatos a influenciador preenchido pela equipe, por etapa
+(identificado, contatado, em negociação, fechado ou descartado), com o potencial de cada
+candidato, o próximo contato marcado e a conversão em cadastro quando a parceria fecha.
+
+![Prospecção](imagem/telas/18-admin-prospeccao.png)
+
 ## 6.5. Versão para celular
 
 Todas as telas se adaptam ao celular: o menu vira um botão e as tabelas viram cartões.
@@ -127,4 +162,6 @@ Todas as telas se adaptam ao celular: o menu vira um botão e as tabelas viram c
 <img src="imagem/telas/40-celular-influenciador-painel.png" alt="Painel do influenciador no celular" width="300">
 &nbsp;&nbsp;
 <img src="imagem/telas/41-celular-admin-envios.png" alt="Envios no celular" width="300">
+&nbsp;&nbsp;
+<img src="imagem/telas/42-celular-conquistas.png" alt="Conquistas no celular" width="300">
 </p>

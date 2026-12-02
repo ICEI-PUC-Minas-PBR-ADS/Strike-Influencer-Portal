@@ -1,24 +1,27 @@
 cff-version: 1.0.1
 message: Please cite this software using these metadata.
-title: 
+title: Strike Influencer Portal
 authors:
-  - family-names: 
-    given-names: 
-  - family-names: 
-    given-names: 
-  - family-names: 
-    given-names: 
-  - family-names: 
-    given-names: 
-  - family-names: 
-    given-names: 
+  - family-names: Araújo
+    given-names: Francisco Ronaldo Vasconcelos
+  - family-names: Diniz
+    given-names: João Pedro Pereira
+  - family-names: Oliveira
+    given-names: Matheus Machado
+  - family-names: Silva
+    given-names: Pedro Henrique Rabelo Resende
+  - family-names: Domingos
+    given-names: Thiago Henrique Almeida
   - name-suffix: Professor
     affiliation: PUC Minas
-    family-names: 
-    given-names: 
-    keywords:
-    - 
-repository-code: 
+    family-names: Amaral
+    given-names: Gleisson Albergaria
+keywords:
+  - influenciadores
+  - cupons
+  - comissões
+  - processos de negócio
+repository-code: https://github.com/ICEI-PUC-Minas-PBR-ADS/Strike-Influencer-Portal
 license: CC-BY-4.0
 version: 1.0.0
-date-released:
+date-released: 2026-12-01

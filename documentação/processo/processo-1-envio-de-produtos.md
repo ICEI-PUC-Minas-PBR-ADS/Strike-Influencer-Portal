@@ -112,7 +112,7 @@ As telas abaixo são as telas implementadas para cada atividade (ver também a s
 
 **Registrar conteúdo publicado**
 
-![Conteúdos do influenciador](../imagem/telas/32-influenciador-conteudos.png)
+![Registro de conteúdo pela equipe](../imagem/telas/26-admin-registrar-conteudo.png)
 
 **Conferir conteúdo**
 
